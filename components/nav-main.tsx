@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/sidebar"
 import { ChevronRightIcon } from "lucide-react"
 
+/** Collapsible primary navigation group rendered inside the sidebar. */
 export function NavMain({
   items,
 }: {

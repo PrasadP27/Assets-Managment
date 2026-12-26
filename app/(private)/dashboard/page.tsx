@@ -14,6 +14,9 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 
+export const instant = false
+
+/** Private dashboard route rendering the sidebar shell and overview layout. */
 export default function Page() {
   return (
     <SidebarProvider>

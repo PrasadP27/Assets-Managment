@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/sidebar"
 import { MoreHorizontalIcon, FolderIcon, ArrowRightIcon, Trash2Icon } from "lucide-react"
 
+/** Secondary sidebar group listing pinned items with quick action menus. */
 export function NavProjects({
   projects,
 }: {

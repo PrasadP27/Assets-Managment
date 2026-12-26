@@ -1,22 +1,36 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
-import { Toaster } from "sonner"
-import { TooltipProvider } from "@/components/ui/tooltip"
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthListener } from "@/features/auth/components/auth-provider";
+import { ReactLenis } from "lenis/react";
+import { MotionConfig } from "motion/react";
+import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
+import * as React from "react";
+import { Toaster } from "sonner";
 
+/** Renders the borderless Sonner toaster synced to the active color theme. */
 function ThemedToaster() {
-  const { resolvedTheme } = useTheme()
+  const { resolvedTheme } = useTheme();
 
   return (
     <Toaster
       position="bottom-right"
       theme={resolvedTheme === "dark" ? "dark" : "light"}
-      richColors
+      toastOptions={{
+        classNames: {
+          toast:
+            "rounded-2xl! border-0! bg-card! px-4! py-3.5! font-sans! text-foreground! shadow-[var(--shadow-popover)]!",
+          title: "text-sm! font-medium! leading-snug!",
+          description: "text-xs! opacity-90!",
+          success: "bg-primary! text-primary-foreground!",
+          error: "bg-destructive! text-destructive-foreground!",
+        },
+      }}
     />
-  )
+  );
 }
 
+/** Wraps the app with theme, Motion, Lenis, auth listener, tooltips, and toasts. */
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <NextThemesProvider
@@ -25,10 +39,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
       enableSystem
       disableTransitionOnChange
     >
-      <TooltipProvider>
-        {children}
-        <ThemedToaster />
-      </TooltipProvider>
+      <MotionConfig reducedMotion="user">
+        <ReactLenis root options={{ autoRaf: true, anchors: true }}>
+          <AuthListener />
+          <TooltipProvider>
+            {children}
+            <ThemedToaster />
+          </TooltipProvider>
+        </ReactLenis>
+      </MotionConfig>
     </NextThemesProvider>
-  )
+  );
 }

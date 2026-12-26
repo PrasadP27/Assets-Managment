@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/sidebar"
 import { ChevronsUpDownIcon, PlusIcon } from "lucide-react"
 
+/** Sidebar header dropdown for switching between active workspaces. */
 export function TeamSwitcher({
   teams,
 }: {

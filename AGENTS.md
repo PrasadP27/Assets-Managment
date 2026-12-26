@@ -42,3 +42,8 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - Before creating or modifying any UI, read `DESIGN.md` and follow its color tokens, typography, asset-class mappings, spacing, and component guidelines.
 - Refer to `app/globals.css` for existing CSS variables, Tailwind `@theme` bindings, base styles, and utility defaults instead of hardcoding colors or duplicating base rules.
 - Every UI component, layout, and page must be mobile-first and responsive across mobile, tablet, and desktop with no page-level horizontal overflow.
+- Do not use borders on cards, panels, inputs, buttons, or banners — separate elements using subtle surface contrast and generous border radii instead (keep focus rings for keyboard accessibility).
+
+## Code Style Rules
+
+- Add a concise JSDoc comment (`/** ... */`) above every function describing its purpose (and params/return when non-obvious).

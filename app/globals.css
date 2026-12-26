@@ -5,24 +5,22 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* Fonts */
+  /* Fonts — SF Pro (default UI/body) & Telegraf (headings, buttons, numbers) */
   --font-sans:
     var(--font-sf-pro), "SF Pro Display", -apple-system, BlinkMacSystemFont,
     system-ui, sans-serif;
   --font-display: var(--font-telegraf), "Telegraf", system-ui, sans-serif;
-  --font-heading: var(--font-telegraf), "Telegraf", system-ui, sans-serif;
-  --font-mono: var(--font-sf-pro), "SF Pro Display", ui-monospace, monospace;
 
   /* Neutrals */
-  --color-neutral-900: #090b0c;
-  --color-neutral-850: #121418;
-  --color-neutral-800: #23292e;
-  --color-neutral-700: #2f3338;
-  --color-neutral-600: #474d54;
-  --color-neutral-500: #646973;
-  --color-neutral-400: #8e939d;
-  --color-neutral-300: #c5c9ce;
-  --color-neutral-200: #e7e9ed;
+  --color-neutral-900: var(--neutral-900);
+  --color-neutral-850: var(--neutral-850);
+  --color-neutral-800: var(--neutral-800);
+  --color-neutral-700: var(--neutral-700);
+  --color-neutral-600: var(--neutral-600);
+  --color-neutral-500: var(--neutral-500);
+  --color-neutral-400: var(--neutral-400);
+  --color-neutral-300: var(--neutral-300);
+  --color-neutral-200: var(--neutral-200);
 
   /* Surfaces & Borders */
   --color-background: var(--background);
@@ -92,99 +90,50 @@
 :root {
   --radius: 0.625rem;
 
+  /* Neutrals */
+  --neutral-900: #090b0c;
+  --neutral-850: #121418;
+  --neutral-800: #23292e;
+  --neutral-700: #2f3338;
+  --neutral-600: #474d54;
+  --neutral-500: #646973;
+  --neutral-400: #8e939d;
+  --neutral-300: #c5c9ce;
+  --neutral-200: #e7e9ed;
+
   /* Surfaces & Text */
-  --background: #e7e9ed;
-  --foreground: #090b0c;
+  --background: var(--neutral-200);
+  --foreground: var(--neutral-900);
   --card: #ffffff;
-  --card-foreground: #090b0c;
+  --card-foreground: var(--neutral-900);
   --popover: #ffffff;
-  --popover-foreground: #090b0c;
+  --popover-foreground: var(--neutral-900);
   --muted: #f4f5f7;
-  --muted-foreground: #646973;
+  --muted-foreground: var(--neutral-600);
   --accent: #f4f5f7;
-  --accent-foreground: #090b0c;
+  --accent-foreground: var(--neutral-900);
   --secondary: #f4f5f7;
-  --secondary-foreground: #090b0c;
-  --text-secondary: #474d54;
+  --secondary-foreground: var(--neutral-900);
+  --text-secondary: var(--neutral-600);
 
   /* Borders & Focus */
-  --border: #e7e9ed;
-  --border-strong: #c5c9ce;
-  --input: #c5c9ce;
-  --ring: #05ca98;
-
-  /* Brand & Asset Accents (dark variants for light surfaces) */
-  --primary: #05ca98;
-  --primary-foreground: #090b0c;
-  --primary-soft: rgba(5, 202, 152, 0.12);
-  --brand-secondary: #5e2ae8;
-  --brand-secondary-soft: rgba(94, 42, 232, 0.1);
-  --tertiary: #f94b5f;
-  --tertiary-soft: rgba(249, 75, 95, 0.1);
-  --comp-1: #1951f4;
-  --comp-1-soft: rgba(25, 81, 244, 0.1);
-  --comp-2: #ffc631;
-  --comp-2-soft: rgba(255, 198, 49, 0.18);
-  --destructive: #f94b5f;
-  --destructive-foreground: #ffffff;
-
-  /* Charts: SIPs, Mutual Funds, Shares, FDs, Losses */
-  --chart-1: #05ca98;
-  --chart-2: #5e2ae8;
-  --chart-3: #1951f4;
-  --chart-4: #ffc631;
-  --chart-5: #f94b5f;
-
-  /* Sidebar */
-  --sidebar: #ffffff;
-  --sidebar-foreground: #090b0c;
-  --sidebar-primary: #05ca98;
-  --sidebar-primary-foreground: #090b0c;
-  --sidebar-accent: #f4f5f7;
-  --sidebar-accent-foreground: #090b0c;
-  --sidebar-border: #e7e9ed;
-  --sidebar-ring: #05ca98;
-
-  /* Elevation */
-  --shadow-card:
-    0 1px 2px rgba(9, 11, 12, 0.06), 0 4px 16px rgba(9, 11, 12, 0.04);
-  --shadow-popover: 0 12px 32px rgba(9, 11, 12, 0.12);
-}
-
-.dark {
-  /* Surfaces & Text */
-  --background: #090b0c;
-  --foreground: #ffffff;
-  --card: #121418;
-  --card-foreground: #ffffff;
-  --popover: #121418;
-  --popover-foreground: #ffffff;
-  --muted: #23292e;
-  --muted-foreground: #8e939d;
-  --accent: #23292e;
-  --accent-foreground: #ffffff;
-  --secondary: #23292e;
-  --secondary-foreground: #ffffff;
-  --text-secondary: #c5c9ce;
-
-  /* Borders & Focus */
-  --border: #23292e;
-  --border-strong: #2f3338;
-  --input: #2f3338;
+  --border: var(--neutral-200);
+  --border-strong: var(--neutral-300);
+  --input: var(--neutral-300);
   --ring: #58f4a8;
 
-  /* Brand & Asset Accents (light variants for dark surfaces) */
+  /* Brand & Asset Accents (matches Flutter lightColorScheme: *Light) */
   --primary: #58f4a8;
   --primary-foreground: #090b0c;
-  --primary-soft: rgba(88, 244, 168, 0.14);
+  --primary-soft: rgba(88, 244, 168, 0.16);
   --brand-secondary: #936bff;
-  --brand-secondary-soft: rgba(147, 107, 255, 0.16);
+  --brand-secondary-soft: rgba(147, 107, 255, 0.14);
   --tertiary: #ff7d85;
   --tertiary-soft: rgba(255, 125, 133, 0.14);
   --comp-1: #567ffe;
-  --comp-1-soft: rgba(86, 127, 254, 0.16);
+  --comp-1-soft: rgba(86, 127, 254, 0.14);
   --comp-2: #ffeb7b;
-  --comp-2-soft: rgba(255, 235, 123, 0.14);
+  --comp-2-soft: rgba(255, 235, 123, 0.22);
   --destructive: #ff7d85;
   --destructive-foreground: #090b0c;
 
@@ -196,14 +145,74 @@
   --chart-5: #ff7d85;
 
   /* Sidebar */
-  --sidebar: #121418;
-  --sidebar-foreground: #ffffff;
+  --sidebar: #ffffff;
+  --sidebar-foreground: var(--neutral-900);
   --sidebar-primary: #58f4a8;
-  --sidebar-primary-foreground: #090b0c;
-  --sidebar-accent: #23292e;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #23292e;
+  --sidebar-primary-foreground: var(--neutral-900);
+  --sidebar-accent: #f4f5f7;
+  --sidebar-accent-foreground: var(--neutral-900);
+  --sidebar-border: var(--neutral-200);
   --sidebar-ring: #58f4a8;
+
+  /* Elevation */
+  --shadow-card:
+    0 1px 2px rgba(9, 11, 12, 0.06), 0 4px 16px rgba(9, 11, 12, 0.04);
+  --shadow-popover: 0 12px 32px rgba(9, 11, 12, 0.12);
+}
+
+.dark {
+  /* Surfaces & Text (matches Flutter darkTheme: black scaffold, neutral850 surface, neutral200 text) */
+  --background: #000000;
+  --foreground: var(--neutral-200);
+  --card: var(--neutral-850);
+  --card-foreground: var(--neutral-200);
+  --popover: var(--neutral-850);
+  --popover-foreground: var(--neutral-200);
+  --muted: var(--neutral-800);
+  --muted-foreground: var(--neutral-400);
+  --accent: var(--neutral-800);
+  --accent-foreground: var(--neutral-200);
+  --secondary: var(--neutral-800);
+  --secondary-foreground: var(--neutral-200);
+  --text-secondary: var(--neutral-300);
+
+  /* Borders & Focus */
+  --border: var(--neutral-800);
+  --border-strong: var(--neutral-700);
+  --input: var(--neutral-700);
+  --ring: #05ca98;
+
+  /* Brand & Asset Accents (matches Flutter darkColorScheme: *Dark) */
+  --primary: #05ca98;
+  --primary-foreground: #090b0c;
+  --primary-soft: rgba(5, 202, 152, 0.14);
+  --brand-secondary: #5e2ae8;
+  --brand-secondary-soft: rgba(94, 42, 232, 0.16);
+  --tertiary: #f94b5f;
+  --tertiary-soft: rgba(249, 75, 95, 0.14);
+  --comp-1: #1951f4;
+  --comp-1-soft: rgba(25, 81, 244, 0.16);
+  --comp-2: #ffc631;
+  --comp-2-soft: rgba(255, 198, 49, 0.16);
+  --destructive: #f94b5f;
+  --destructive-foreground: #ffffff;
+
+  /* Charts: SIPs, Mutual Funds, Shares, FDs, Losses */
+  --chart-1: #05ca98;
+  --chart-2: #5e2ae8;
+  --chart-3: #1951f4;
+  --chart-4: #ffc631;
+  --chart-5: #f94b5f;
+
+  /* Sidebar */
+  --sidebar: var(--neutral-850);
+  --sidebar-foreground: var(--neutral-200);
+  --sidebar-primary: #05ca98;
+  --sidebar-primary-foreground: var(--neutral-900);
+  --sidebar-accent: var(--neutral-800);
+  --sidebar-accent-foreground: var(--neutral-200);
+  --sidebar-border: var(--neutral-800);
+  --sidebar-ring: #05ca98;
 
   /* Elevation */
   --shadow-card: 0 0 0 1px #23292e;
@@ -228,8 +237,13 @@
 
   h1,
   h2,
-  h3 {
-    font-family: var(--font-display);
+  h3,
+  h4,
+  h5,
+  h6,
+  button,
+  [data-slot="button"] {
+    @apply font-display;
   }
 
   :focus-visible {
@@ -238,8 +252,20 @@
   }
 }
 
+.header-text {
+  @apply font-display;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
 .tabular-nums {
+  @apply font-display;
   font-variant-numeric: tabular-nums lining-nums;
+}
+
+.subtext {
+  @apply text-muted-foreground text-sm leading-relaxed;
+  font-weight: 500;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -175,6 +175,7 @@ const data = {
   ],
 }
 
+/** Application sidebar containing workspace switcher, navigation groups, and user menu. */
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
