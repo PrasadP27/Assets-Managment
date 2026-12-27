@@ -17,6 +17,22 @@ export function makeQueryClient(): QueryClient {
   })
 }
 
+let browserQueryClient: QueryClient | undefined
+
+/** Returns a fresh QueryClient on the server and a shared singleton in the browser. */
+export function getQueryClient(): QueryClient {
+  if (typeof window === "undefined") return makeQueryClient()
+  if (!browserQueryClient) {
+    browserQueryClient = makeQueryClient()
+  }
+  return browserQueryClient
+}
+
+/** Clears every cached query entry (FDs, SIPs, Shares, etc.) from the browser cache. */
+export function clearQueryCache(): void {
+  browserQueryClient?.clear()
+}
+
 /** Marks a cached query stale and refetches active observers for the given key. */
 export function revalidateQuery(
   queryClient: QueryClient,

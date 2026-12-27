@@ -1,4 +1,5 @@
 import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
+import { clearQueryCache } from "@/lib/query/client";
 import {
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
@@ -63,8 +64,9 @@ export async function requestPasswordReset(email: string): Promise<void> {
   }
 }
 
-/** Signs the current user out of Firebase Auth. */
+/** Signs the current user out of Firebase Auth and clears all cached queries. */
 export async function logout(): Promise<void> {
   const auth = getFirebaseAuth();
   await signOut(auth);
+  clearQueryCache();
 }

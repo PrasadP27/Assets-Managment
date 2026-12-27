@@ -1,8 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { toast } from "sonner"
-
+import { useCallback, useMemo, useState } from "react"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
 import type {
@@ -12,9 +10,12 @@ import type {
 } from "@/components/data-table/types"
 import { useAuthStore } from "@/features/auth/store"
 import { useCachedQuery, useRevalidate } from "@/lib/query/hooks"
-import { SHARE_COLUMNS, ShareMobileCard, getShareTotals } from "../columns"
+import { createShareColumns, ShareMobileCard } from "../columns"
 import { fetchShares } from "../service"
 import type { ShareHolding, SharePnlFilter } from "../types"
+import { filterAndSortShares } from "../utils"
+import { DeleteShareDialog } from "./delete-share-dialog"
+import { ShareFormDialog } from "./share-form-dialog"
 
 const PAGE_SIZE = 5
 const PNL_FILTERS: { value: SharePnlFilter; label: string }[] = [
@@ -28,44 +29,7 @@ const SORT_OPTIONS: SortOption[] = [
   { value: "pnl_asc", label: "Highest loss" },
 ]
 
-/** Applies search, profit/loss filter, and sort order to a share list. */
-function filterAndSortShares(
-  rows: ShareHolding[],
-  search: string,
-  filters: SharePnlFilter[],
-  sort: string
-): ShareHolding[] {
-  const query = search.trim().toLowerCase()
-  const filtered = rows.filter((share) => {
-    const { pnl } = getShareTotals(share)
-    const tag: SharePnlFilter = pnl >= 0 ? "profit" : "loss"
-    const matchesFilter = filters.length === 0 || filters.includes(tag)
-    const matchesQuery =
-      !query ||
-      share.scriptName.toLowerCase().includes(query) ||
-      share.symbol.toLowerCase().includes(query)
-    return matchesFilter && matchesQuery
-  })
-
-  if (sort === "current_desc") {
-    return [...filtered].sort(
-      (a, b) => getShareTotals(b).currentValue - getShareTotals(a).currentValue
-    )
-  }
-  if (sort === "pnl_desc") {
-    return [...filtered].sort(
-      (a, b) => getShareTotals(b).pnl - getShareTotals(a).pnl
-    )
-  }
-  if (sort === "pnl_asc") {
-    return [...filtered].sort(
-      (a, b) => getShareTotals(a).pnl - getShareTotals(b).pnl
-    )
-  }
-  return filtered
-}
-
-/** Shares table powered by shared TanStack Query caching and pagination. */
+/** Shares table backed by Firestore and TanStack Query caching. */
 export function SharesTable() {
   const uid = useAuthStore((state) => state.user?.uid ?? "")
   const revalidate = useRevalidate()
@@ -81,6 +45,38 @@ export function SharesTable() {
   const [filters, setFilters] = useState<SharePnlFilter[]>([])
   const [sort, setSort] = useState("default")
   const [page, setPage] = useState(1)
+  const [isFormOpen, setIsFormOpen] = useState(false)
+  const [editingShare, setEditingShare] = useState<ShareHolding | null>(null)
+  const [deletingShare, setDeletingShare] = useState<ShareHolding | null>(null)
+
+  const handleSaved = useCallback(() => {
+    void revalidate(queryKey)
+  }, [revalidate, queryKey])
+
+  const handleAdd = useCallback(() => {
+    setEditingShare(null)
+    setIsFormOpen(true)
+  }, [])
+
+  const handleEdit = useCallback((share: ShareHolding) => {
+    setEditingShare(share)
+    setIsFormOpen(true)
+  }, [])
+
+  const handleFormOpenChange = useCallback((open: boolean) => {
+    setIsFormOpen(open)
+    if (!open) setEditingShare(null)
+  }, [])
+
+  const handleDeleteOpenChange = useCallback((open: boolean) => {
+    if (!open) setDeletingShare(null)
+  }, [])
+
+  const columns = useMemo(
+    () =>
+      createShareColumns({ onEdit: handleEdit, onDelete: setDeletingShare }),
+    [handleEdit]
+  )
 
   const visibleRows = useMemo(
     () => filterAndSortShares(data, search, filters, sort),
@@ -116,6 +112,11 @@ export function SharesTable() {
     onRemove: () => toggleFilter(opt.value),
   }))
 
+  const emptyMessage =
+    data.length === 0
+      ? "No shares yet. Add one to start tracking"
+      : "No shares match your filters"
+
   return (
     <div className="flex flex-col gap-4">
       <DataTableToolbar
@@ -141,20 +142,42 @@ export function SharesTable() {
         page={safePage}
         totalPages={totalPages}
         onPageChange={setPage}
-        onRefresh={() => void revalidate(queryKey)}
+        onRefresh={handleSaved}
         isRefreshing={isFetching && !isLoading}
         primaryActionLabel="Add share"
-        onPrimaryAction={() => toast("Add share form coming next")}
+        onPrimaryAction={handleAdd}
       />
 
       <DataTable
         rows={paginatedRows}
-        columns={SHARE_COLUMNS}
+        columns={columns}
         getRowId={(share) => share.id}
-        renderMobileCard={ShareMobileCard}
+        renderMobileCard={(share) => (
+          <ShareMobileCard
+            share={share}
+            onEdit={handleEdit}
+            onDelete={setDeletingShare}
+          />
+        )}
         isLoading={isLoading}
-        emptyMessage="No shares match your filters"
+        emptyMessage={emptyMessage}
         errorMessage={isError ? "Could not load shares. Please try again" : null}
+      />
+
+      <ShareFormDialog
+        open={isFormOpen}
+        onOpenChange={handleFormOpenChange}
+        uid={uid}
+        share={editingShare}
+        existingShares={data}
+        onSaved={handleSaved}
+      />
+
+      <DeleteShareDialog
+        share={deletingShare}
+        uid={uid}
+        onOpenChange={handleDeleteOpenChange}
+        onDeleted={handleSaved}
       />
     </div>
   )

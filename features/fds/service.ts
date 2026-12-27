@@ -1,143 +1,64 @@
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  serverTimestamp,
+  updateDoc,
+} from "firebase/firestore"
+import { getFirebaseDb } from "@/lib/firebase/client"
+import type { FdFormInput } from "./schemas"
 import type { FixedDeposit } from "./types"
+import { buildFdPayload } from "./utils"
 
-const SAMPLE_FDS: FixedDeposit[] = [
-  {
-    id: "fd-1",
-    fdNumber: "FD-884210",
-    bank: "HDFC Bank",
-    accountHolder: "Primary savings",
-    principal: 250000,
-    interestRate: 7.25,
-    startDate: "2024-08-12",
-    maturityDate: "2027-08-12",
-    status: "active",
-  },
-  {
-    id: "fd-2",
-    fdNumber: "FD-771904",
-    bank: "ICICI Bank",
-    accountHolder: "Joint account",
-    principal: 150000,
-    interestRate: 7.1,
-    startDate: "2025-01-20",
-    maturityDate: "2027-01-20",
-    status: "maturing",
-  },
-  {
-    id: "fd-3",
-    fdNumber: "FD-663418",
-    bank: "State Bank of India",
-    accountHolder: "Primary savings",
-    principal: 400000,
-    interestRate: 6.8,
-    startDate: "2023-11-04",
-    maturityDate: "2026-11-04",
-    status: "matured",
-  },
-  {
-    id: "fd-4",
-    fdNumber: "FD-558291",
-    bank: "Axis Bank",
-    accountHolder: "Emergency reserve",
-    principal: 100000,
-    interestRate: 7.4,
-    startDate: "2025-06-15",
-    maturityDate: "2027-06-15",
-    status: "active",
-  },
-  {
-    id: "fd-5",
-    fdNumber: "FD-492017",
-    bank: "Kotak Mahindra",
-    accountHolder: "Tax saver",
-    principal: 150000,
-    interestRate: 7.0,
-    startDate: "2022-03-28",
-    maturityDate: "2027-03-28",
-    status: "active",
-  },
-  {
-    id: "fd-6",
-    fdNumber: "FD-419822",
-    bank: "IDFC First Bank",
-    accountHolder: "Primary savings",
-    principal: 200000,
-    interestRate: 7.75,
-    startDate: "2025-02-10",
-    maturityDate: "2027-02-10",
-    status: "maturing",
-  },
-  {
-    id: "fd-7",
-    fdNumber: "FD-384910",
-    bank: "HDFC Bank",
-    accountHolder: "Travel fund",
-    principal: 75000,
-    interestRate: 6.9,
-    startDate: "2024-10-05",
-    maturityDate: "2026-10-05",
-    status: "matured",
-  },
-  {
-    id: "fd-8",
-    fdNumber: "FD-312045",
-    bank: "ICICI Bank",
-    accountHolder: "Primary savings",
-    principal: 300000,
-    interestRate: 7.2,
-    startDate: "2025-09-18",
-    maturityDate: "2028-09-18",
-    status: "active",
-  },
-  {
-    id: "fd-9",
-    fdNumber: "FD-289310",
-    bank: "Axis Bank",
-    accountHolder: "Education fund",
-    principal: 500000,
-    interestRate: 7.35,
-    startDate: "2024-04-02",
-    maturityDate: "2029-04-02",
-    status: "active",
-  },
-  {
-    id: "fd-10",
-    fdNumber: "FD-210944",
-    bank: "State Bank of India",
-    accountHolder: "Joint account",
-    principal: 180000,
-    interestRate: 6.95,
-    startDate: "2025-01-30",
-    maturityDate: "2027-01-30",
-    status: "maturing",
-  },
-  {
-    id: "fd-11",
-    fdNumber: "FD-184502",
-    bank: "Kotak Mahindra",
-    accountHolder: "Emergency reserve",
-    principal: 120000,
-    interestRate: 7.15,
-    startDate: "2024-07-14",
-    maturityDate: "2027-07-14",
-    status: "active",
-  },
-  {
-    id: "fd-12",
-    fdNumber: "FD-109841",
-    bank: "IDFC First Bank",
-    accountHolder: "Short-term buffer",
-    principal: 90000,
-    interestRate: 7.5,
-    startDate: "2023-12-19",
-    maturityDate: "2026-12-19",
-    status: "matured",
-  },
-]
+/** Returns the Firestore collection reference for a user's fixed deposits. */
+function fdsCollection(uid: string) {
+  return collection(getFirebaseDb(), "users", uid, "fds")
+}
 
-/** Fetches fixed deposits for a user (shortcut: uses sample data until Firestore FD rules are added). */
+/** Fetches all fixed deposits for a user ordered by newest first. */
 export async function fetchFds(uid: string): Promise<FixedDeposit[]> {
   if (!uid) return []
-  await Promise.resolve()
-  return SAMPLE_FDS
+  const snapshot = await getDocs(
+    query(fdsCollection(uid), orderBy("createdAt", "desc"))
+  )
+  return snapshot.docs.map((item) => ({
+    id: item.id,
+    ...(item.data() as Omit<FixedDeposit, "id">),
+  }))
+}
+
+/** Creates a new fixed deposit document under `users/{uid}/fds`. */
+export async function createFd(
+  uid: string,
+  input: FdFormInput
+): Promise<string> {
+  const payload = buildFdPayload(input)
+  const docRef = await addDoc(fdsCollection(uid), {
+    ...payload,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+  return docRef.id
+}
+
+/** Updates an existing fixed deposit document under `users/{uid}/fds/{fdId}`. */
+export async function updateFd(
+  uid: string,
+  fdId: string,
+  input: FdFormInput
+): Promise<void> {
+  const payload = buildFdPayload(input)
+  await updateDoc(doc(getFirebaseDb(), "users", uid, "fds", fdId), {
+    ...payload,
+    updatedAt: serverTimestamp(),
+  })
+}
+
+/** Deletes a fixed deposit document under `users/{uid}/fds/{fdId}`. */
+export async function deleteFd(uid: string, fdId: string): Promise<void> {
+  await deleteDoc(doc(getFirebaseDb(), "users", uid, "fds", fdId))
 }

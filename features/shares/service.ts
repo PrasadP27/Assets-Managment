@@ -1,119 +1,79 @@
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  serverTimestamp,
+  updateDoc,
+} from "firebase/firestore"
+import { getFirebaseDb } from "@/lib/firebase/client"
+import type { ShareFormInput } from "./schemas"
 import type { ShareHolding } from "./types"
+import { buildSharePayload, mergeShareLot } from "./utils"
 
-const SAMPLE_SHARES: ShareHolding[] = [
-  {
-    id: "sh-1",
-    symbol: "TCS",
-    scriptName: "Tata Consultancy Services",
-    exchange: "NSE",
-    qty: 25,
-    avgPrice: 3680,
-    currentPrice: 4120,
-  },
-  {
-    id: "sh-2",
-    symbol: "RELIANCE",
-    scriptName: "Reliance Industries",
-    exchange: "NSE",
-    qty: 40,
-    avgPrice: 1290,
-    currentPrice: 1385,
-  },
-  {
-    id: "sh-3",
-    symbol: "HDFCBANK",
-    scriptName: "HDFC Bank",
-    exchange: "NSE",
-    qty: 55,
-    avgPrice: 1690,
-    currentPrice: 1625,
-  },
-  {
-    id: "sh-4",
-    symbol: "INFY",
-    scriptName: "Infosys",
-    exchange: "NSE",
-    qty: 50,
-    avgPrice: 1480,
-    currentPrice: 1795,
-  },
-  {
-    id: "sh-5",
-    symbol: "ICICIBANK",
-    scriptName: "ICICI Bank",
-    exchange: "NSE",
-    qty: 60,
-    avgPrice: 1090,
-    currentPrice: 1265,
-  },
-  {
-    id: "sh-6",
-    symbol: "ITC",
-    scriptName: "ITC Limited",
-    exchange: "NSE",
-    qty: 120,
-    avgPrice: 415,
-    currentPrice: 468,
-  },
-  {
-    id: "sh-7",
-    symbol: "WIPRO",
-    scriptName: "Wipro",
-    exchange: "NSE",
-    qty: 150,
-    avgPrice: 318,
-    currentPrice: 289,
-  },
-  {
-    id: "sh-8",
-    symbol: "LT",
-    scriptName: "Larsen & Toubro",
-    exchange: "NSE",
-    qty: 18,
-    avgPrice: 3240,
-    currentPrice: 3580,
-  },
-  {
-    id: "sh-9",
-    symbol: "BHARTIARTL",
-    scriptName: "Bharti Airtel",
-    exchange: "NSE",
-    qty: 35,
-    avgPrice: 1210,
-    currentPrice: 1590,
-  },
-  {
-    id: "sh-10",
-    symbol: "TATAMOTORS",
-    scriptName: "Tata Motors",
-    exchange: "NSE",
-    qty: 70,
-    avgPrice: 920,
-    currentPrice: 815,
-  },
-  {
-    id: "sh-11",
-    symbol: "SUNPHARMA",
-    scriptName: "Sun Pharmaceutical",
-    exchange: "NSE",
-    qty: 28,
-    avgPrice: 1460,
-    currentPrice: 1745,
-  },
-  {
-    id: "sh-12",
-    symbol: "AXISBANK",
-    scriptName: "Axis Bank",
-    exchange: "BSE",
-    qty: 45,
-    avgPrice: 1185,
-    currentPrice: 1140,
-  },
-]
+/** Returns the Firestore collection reference for a user's shares. */
+function sharesCollection(uid: string) {
+  return collection(getFirebaseDb(), "users", uid, "shares")
+}
 
-/** Fetches share holdings for a user (shortcut: uses sample data until Firestore rules are added). */
+/** Fetches all share holdings for a user ordered by newest first. */
 export async function fetchShares(uid: string): Promise<ShareHolding[]> {
   if (!uid) return []
-  await Promise.resolve()
-  return SAMPLE_SHARES
+  const snapshot = await getDocs(
+    query(sharesCollection(uid), orderBy("createdAt", "desc"))
+  )
+  return snapshot.docs.map((item) => ({
+    id: item.id,
+    ...(item.data() as Omit<ShareHolding, "id">),
+  }))
+}
+
+/** Creates a new share document under `users/{uid}/shares`. */
+export async function createShare(
+  uid: string,
+  input: ShareFormInput
+): Promise<string> {
+  const payload = buildSharePayload(input)
+  const docRef = await addDoc(sharesCollection(uid), {
+    ...payload,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+  return docRef.id
+}
+
+/** Updates an existing share document under `users/{uid}/shares/{shareId}`. */
+export async function updateShare(
+  uid: string,
+  shareId: string,
+  input: ShareFormInput,
+  currentPrice: number | null
+): Promise<void> {
+  const payload = buildSharePayload(input, currentPrice)
+  await updateDoc(doc(getFirebaseDb(), "users", uid, "shares", shareId), {
+    ...payload,
+    updatedAt: serverTimestamp(),
+  })
+}
+
+/** Merges a new purchase lot into an existing share holding document. */
+export async function mergeIntoExistingShare(
+  uid: string,
+  existing: ShareHolding,
+  input: ShareFormInput
+): Promise<void> {
+  const { avgPrice: _avgPrice, ...payload } = mergeShareLot(existing, input)
+  void _avgPrice
+  await updateDoc(doc(getFirebaseDb(), "users", uid, "shares", existing.id), {
+    ...payload,
+    updatedAt: serverTimestamp(),
+  })
+}
+
+/** Deletes a share document under `users/{uid}/shares/{shareId}`. */
+export async function deleteShare(uid: string, shareId: string): Promise<void> {
+  await deleteDoc(doc(getFirebaseDb(), "users", uid, "shares", shareId))
 }

@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthListener } from "@/features/auth/components/auth-provider";
-import { makeQueryClient } from "@/lib/query/client";
+import { getQueryClient } from "@/lib/query/client";
 import { ReactLenis } from "lenis/react";
 import { MotionConfig } from "motion/react";
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
@@ -34,7 +34,7 @@ function ThemedToaster() {
 
 /** Wraps the app with theme, query cache, Motion, Lenis, auth listener, tooltips, and toasts. */
 export function Providers({ children }: { children: ReactNode }) {
-  const [queryClient] = useState(makeQueryClient);
+  const [queryClient] = useState(getQueryClient);
 
   return (
     <NextThemesProvider

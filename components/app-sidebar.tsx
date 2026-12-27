@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useState, type ComponentProps } from "react"
 import {
+  Building2Icon,
   ChevronsLeftIcon,
   ChevronsRightIcon,
   LandmarkIcon,
@@ -41,6 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { title: "FDs", href: "/fds", icon: LandmarkIcon },
   { title: "SIPs", href: "/sips", icon: RepeatIcon },
   { title: "Shares", href: "/shares", icon: TrendingUpIcon },
+  { title: "Other incomes", href: "/other-incomes", icon: Building2Icon },
 ]
 
 /** Circular monochrome wavy emblem for Asset Flow. */

@@ -13,11 +13,17 @@ const PAGE_TITLES: Record<string, string> = {
   "/fds": "FDs",
   "/sips": "SIPs",
   "/shares": "Shares",
+  "/other-incomes": "Other incomes",
 };
 
 /** Resolves a pathname into its display heading. */
 function getPageTitle(pathname: string): string {
   if (PAGE_TITLES[pathname]) return PAGE_TITLES[pathname];
+  if (pathname === "/other-incomes/new") return "Add asset";
+  if (pathname.startsWith("/other-incomes/") && pathname.endsWith("/edit")) {
+    return "Edit asset";
+  }
+  if (pathname.startsWith("/other-incomes/")) return "Asset history";
   const segment = pathname.split("/").filter(Boolean).pop();
   if (!segment) return "Dashboard";
   return segment
@@ -35,11 +41,33 @@ function PageTitle() {
   );
 }
 
+const BLOB_PALETTES = [
+  { bg: "var(--primary-soft)", head: "var(--primary)", eye: "var(--neutral-900)" },
+  {
+    bg: "var(--brand-secondary-soft)",
+    head: "var(--brand-secondary)",
+    eye: "var(--foreground)",
+  },
+  { bg: "var(--tertiary-soft)", head: "var(--tertiary)", eye: "var(--neutral-900)" },
+  { bg: "var(--comp-1-soft)", head: "var(--comp-1)", eye: "var(--foreground)" },
+  { bg: "var(--comp-2-soft)", head: "var(--comp-2)", eye: "var(--neutral-900)" },
+] as const;
+
+/** Picks a deterministic brand palette entry from a user seed string. */
+function getBlobPalette(seed: string) {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return BLOB_PALETTES[hash % BLOB_PALETTES.length];
+}
+
 /** Renders a deterministic animated Blobatar seeded from the active user. */
 function UserAvatar() {
   const seed = useAuthStore(
     (state) => state.user?.uid ?? state.user?.email ?? "asset-flow-user",
   );
+  const palette = getBlobPalette(seed);
 
   return (
     <Blobatar
@@ -47,6 +75,7 @@ function UserAvatar() {
       size={44}
       traits={{ shape: 0.11 }}
       background="circle"
+      palette={palette}
       animate="hover"
       title="Profile"
       className="shrink-0"

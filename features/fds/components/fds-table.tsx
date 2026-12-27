@@ -1,8 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { toast } from "sonner"
-
+import { useCallback, useMemo, useState } from "react"
 import { DataTable } from "@/components/data-table/data-table"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
 import type {
@@ -12,9 +10,12 @@ import type {
 } from "@/components/data-table/types"
 import { useAuthStore } from "@/features/auth/store"
 import { useCachedQuery, useRevalidate } from "@/lib/query/hooks"
-import { FD_COLUMNS, FD_STATUS_META, FdMobileCard } from "../columns"
+import { createFdColumns, FD_STATUS_META, FdMobileCard } from "../columns"
 import { fetchFds } from "../service"
 import type { FdStatus, FixedDeposit } from "../types"
+import { filterAndSortFds } from "../utils"
+import { DeleteFdDialog } from "./delete-fd-dialog"
+import { FdFormDialog } from "./fd-form-dialog"
 
 const PAGE_SIZE = 5
 const ALL_STATUSES: FdStatus[] = ["active", "maturing", "matured"]
@@ -25,39 +26,7 @@ const SORT_OPTIONS: SortOption[] = [
   { value: "maturity_asc", label: "Maturity soonest" },
 ]
 
-/** Applies search, status filter, and sort order to an FD list. */
-function filterAndSortFds(
-  rows: FixedDeposit[],
-  search: string,
-  statuses: FdStatus[],
-  sort: string
-): FixedDeposit[] {
-  const query = search.trim().toLowerCase()
-  const filtered = rows.filter((fd) => {
-    const matchesStatus = statuses.length === 0 || statuses.includes(fd.status)
-    const matchesQuery =
-      !query ||
-      fd.bank.toLowerCase().includes(query) ||
-      fd.fdNumber.toLowerCase().includes(query) ||
-      fd.accountHolder.toLowerCase().includes(query)
-    return matchesStatus && matchesQuery
-  })
-
-  if (sort === "principal_desc") {
-    return [...filtered].sort((a, b) => b.principal - a.principal)
-  }
-  if (sort === "rate_desc") {
-    return [...filtered].sort((a, b) => b.interestRate - a.interestRate)
-  }
-  if (sort === "maturity_asc") {
-    return [...filtered].sort((a, b) =>
-      a.maturityDate.localeCompare(b.maturityDate)
-    )
-  }
-  return filtered
-}
-
-/** Fixed Deposits table powered by shared TanStack Query caching and pagination. */
+/** Fixed Deposits table backed by Firestore and TanStack Query caching. */
 export function FdsTable() {
   const uid = useAuthStore((state) => state.user?.uid ?? "")
   const revalidate = useRevalidate()
@@ -73,6 +42,37 @@ export function FdsTable() {
   const [statuses, setStatuses] = useState<FdStatus[]>([])
   const [sort, setSort] = useState("default")
   const [page, setPage] = useState(1)
+  const [isFormOpen, setIsFormOpen] = useState(false)
+  const [editingFd, setEditingFd] = useState<FixedDeposit | null>(null)
+  const [deletingFd, setDeletingFd] = useState<FixedDeposit | null>(null)
+
+  const handleSaved = useCallback(() => {
+    void revalidate(queryKey)
+  }, [revalidate, queryKey])
+
+  const handleAdd = useCallback(() => {
+    setEditingFd(null)
+    setIsFormOpen(true)
+  }, [])
+
+  const handleEdit = useCallback((fd: FixedDeposit) => {
+    setEditingFd(fd)
+    setIsFormOpen(true)
+  }, [])
+
+  const handleFormOpenChange = useCallback((open: boolean) => {
+    setIsFormOpen(open)
+    if (!open) setEditingFd(null)
+  }, [])
+
+  const handleDeleteOpenChange = useCallback((open: boolean) => {
+    if (!open) setDeletingFd(null)
+  }, [])
+
+  const columns = useMemo(
+    () => createFdColumns({ onEdit: handleEdit, onDelete: setDeletingFd }),
+    [handleEdit]
+  )
 
   const visibleRows = useMemo(
     () => filterAndSortFds(data, search, statuses, sort),
@@ -108,6 +108,11 @@ export function FdsTable() {
     onRemove: () => toggleStatus(status),
   }))
 
+  const emptyMessage =
+    data.length === 0
+      ? "No fixed deposits yet. Add one to start tracking"
+      : "No fixed deposits match your filters"
+
   return (
     <div className="flex flex-col gap-4">
       <DataTableToolbar
@@ -133,20 +138,39 @@ export function FdsTable() {
         page={safePage}
         totalPages={totalPages}
         onPageChange={setPage}
-        onRefresh={() => void revalidate(queryKey)}
+        onRefresh={handleSaved}
         isRefreshing={isFetching && !isLoading}
         primaryActionLabel="Add FD"
-        onPrimaryAction={() => toast("Add FD form coming next")}
+        onPrimaryAction={handleAdd}
       />
 
       <DataTable
         rows={paginatedRows}
-        columns={FD_COLUMNS}
+        columns={columns}
         getRowId={(fd) => fd.id}
-        renderMobileCard={FdMobileCard}
+        renderMobileCard={(fd) => (
+          <FdMobileCard fd={fd} onEdit={handleEdit} onDelete={setDeletingFd} />
+        )}
         isLoading={isLoading}
-        emptyMessage="No fixed deposits match your filters"
-        errorMessage={isError ? "Could not load fixed deposits. Please try again" : null}
+        emptyMessage={emptyMessage}
+        errorMessage={
+          isError ? "Could not load fixed deposits. Please try again" : null
+        }
+      />
+
+      <FdFormDialog
+        open={isFormOpen}
+        onOpenChange={handleFormOpenChange}
+        uid={uid}
+        fd={editingFd}
+        onSaved={handleSaved}
+      />
+
+      <DeleteFdDialog
+        fd={deletingFd}
+        uid={uid}
+        onOpenChange={handleDeleteOpenChange}
+        onDeleted={handleSaved}
       />
     </div>
   )
