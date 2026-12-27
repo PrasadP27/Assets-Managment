@@ -47,3 +47,19 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 ## Code Style Rules
 
 - Add a concise JSDoc comment (`/** ... */`) above every function describing its purpose (and params/return when non-obvious).
+
+## Code Quality & Best Practices
+
+- Follow the **DRY (Don't Repeat Yourself)** principle. Avoid duplicating code, logic, components, or styles.
+- Write clean, readable, maintainable, and optimized code.
+- Prefer simple and concise implementations with fewer lines of code without sacrificing readability or functionality.
+- Avoid unnecessary abstractions, variables, dependencies, and boilerplate.
+- Reuse existing components, utilities, hooks, and helper functions wherever possible.
+- Keep functions small and focused on a single responsibility.
+- Avoid overengineering. Choose the simplest solution that effectively solves the problem.
+- Optimize performance by avoiding unnecessary re-renders, redundant computations, and excessive API/database calls.
+- Use proper TypeScript types. Avoid `any` unless absolutely necessary.
+- Follow consistent naming conventions and project structure.
+- Before implementing something new, check whether an existing solution can be reused or improved.
+- Prioritize code readability and maintainability over clever or overly complex implementations.
+- Do not reduce line count at the expense of readability. The goal is less unnecessary code, not compressed or difficult-to-understand code.
