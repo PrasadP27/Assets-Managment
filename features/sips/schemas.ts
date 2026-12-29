@@ -74,6 +74,7 @@ export const MF_TX_TYPE_LABELS: Record<MfTransactionType, string> = {
 
 export const rdSchema = z
   .object({
+    bankId: z.string().nullable().optional(),
     bankName: z
       .string()
       .trim()

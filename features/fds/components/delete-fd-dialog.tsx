@@ -1,10 +1,10 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Loader2Icon } from "lucide-react"
-import { toast } from "sonner"
+import { Loader2Icon } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -12,15 +12,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { deleteFd } from "../service"
-import type { FixedDeposit } from "../types"
+} from "@/components/ui/dialog";
+import { deleteFd } from "../service";
+import type { FixedDeposit } from "../types";
 
 interface DeleteFdDialogProps {
-  fd: FixedDeposit | null
-  uid: string
-  onOpenChange: (open: boolean) => void
-  onDeleted: () => void
+  fd: FixedDeposit | null;
+  uid: string;
+  onOpenChange: (open: boolean) => void;
+  onDeleted: () => void;
 }
 
 /** Confirmation dialog before permanently deleting a fixed deposit. */
@@ -30,22 +30,22 @@ export function DeleteFdDialog({
   onOpenChange,
   onDeleted,
 }: DeleteFdDialogProps) {
-  const [isDeleting, setIsDeleting] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleDelete = async () => {
-    if (!fd) return
-    setIsDeleting(true)
+    if (!fd) return;
+    setIsDeleting(true);
     try {
-      await deleteFd(uid, fd.id)
-      toast.success("FD deleted")
-      onDeleted()
-      onOpenChange(false)
+      await deleteFd(uid, fd.id);
+      toast.success("FD deleted");
+      onDeleted();
+      onOpenChange(false);
     } catch {
-      toast.error("Could not delete FD. Please try again")
+      toast.error("Could not delete FD. Please try again");
     } finally {
-      setIsDeleting(false)
+      setIsDeleting(false);
     }
-  }
+  };
 
   return (
     <Dialog open={Boolean(fd)} onOpenChange={onOpenChange}>
@@ -81,5 +81,5 @@ export function DeleteFdDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

@@ -31,6 +31,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useAuthStore } from "@/features/auth/store"
+import { useMembers } from "@/features/directory/hooks"
+import type { Member } from "@/features/directory/types"
+import { resolveMemberName } from "@/features/directory/utils"
 import { formatInr, formatIsoDate, formatOrdinalDay } from "@/lib/format"
 import { useCachedQuery, useRevalidate } from "@/lib/query/hooks"
 import { cn } from "@/lib/utils"
@@ -84,7 +87,13 @@ function DetailItem({
 }
 
 /** Shows every field captured for an income asset alongside totals and reminders. */
-function AssetDetailsPanel({ asset }: { asset: OtherIncomeAsset }) {
+function AssetDetailsPanel({
+  asset,
+  members,
+}: {
+  asset: OtherIncomeAsset
+  members: Member[]
+}) {
   const { endDate, reminderDate } = getAgreementDates(asset)
   const reminderDue = isAgreementReminderDue(reminderDate)
   const isJoint = asset.ownershipType === "joint"
@@ -255,8 +264,9 @@ function AssetDetailsPanel({ asset }: { asset: OtherIncomeAsset }) {
             Ownership split: You {asset.mySharePercent}%
           </span>
           {asset.jointHolders.map((holder, idx) => (
-            <span key={`${holder.name}-${idx}`}>
-              · {holder.name} {holder.sharePercent}%
+            <span key={`${holder.memberId ?? holder.name}-${idx}`}>
+              · {resolveMemberName(members, holder.memberId, holder.name)}{" "}
+              {holder.sharePercent}%
             </span>
           ))}
         </div>
@@ -268,6 +278,7 @@ function AssetDetailsPanel({ asset }: { asset: OtherIncomeAsset }) {
 /** Dedicated history screen showing all captured asset details and editable payout logs. */
 export function IncomeDetailView({ assetId }: { assetId: string }) {
   const uid = useAuthStore((state) => state.user?.uid ?? "")
+  const { members } = useMembers(uid)
   const revalidate = useRevalidate()
   const assetKey = useMemo(
     () => ["other_income_detail", uid, assetId] as const,
@@ -400,7 +411,7 @@ export function IncomeDetailView({ assetId }: { assetId: string }) {
 
       {asset ? (
         <>
-          <AssetDetailsPanel asset={asset} />
+          <AssetDetailsPanel asset={asset} members={members} />
 
           <section className="flex flex-col gap-3 rounded-3xl bg-card p-5 md:p-6">
             <div className="flex items-center justify-between gap-3">

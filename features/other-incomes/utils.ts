@@ -123,6 +123,7 @@ export function buildIncomePayload(
     mySharePercent: isJoint ? input.mySharePercent : 100,
     jointHolders: isJoint
       ? input.jointHolders.map((holder) => ({
+          memberId: holder.memberId ?? null,
           name: holder.name.trim(),
           sharePercent: holder.sharePercent,
         }))

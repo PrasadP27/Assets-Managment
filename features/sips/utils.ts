@@ -88,6 +88,7 @@ export function applyTxTotals(
 export function toRdFormValues(rd?: RdRecord | null): DefaultValues<RdFormInput> {
   if (rd) {
     return {
+      bankId: rd.bankId ?? null,
       bankName: rd.bankName,
       depositAmount: rd.depositAmount,
       interestRate: rd.interestRate,
@@ -101,6 +102,7 @@ export function toRdFormValues(rd?: RdRecord | null): DefaultValues<RdFormInput>
 
   const startDate = getTodayIsoDate()
   return {
+    bankId: null,
     bankName: "",
     depositAmount: undefined,
     interestRate: undefined,
@@ -115,6 +117,7 @@ export function toRdFormValues(rd?: RdRecord | null): DefaultValues<RdFormInput>
 /** Normalizes RD form input into a Firestore document payload. */
 export function buildRdPayload(input: RdFormInput) {
   return {
+    bankId: input.bankId ?? null,
     bankName: input.bankName.trim(),
     depositAmount: input.depositAmount,
     interestRate: input.interestRate,

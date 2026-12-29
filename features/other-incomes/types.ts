@@ -5,6 +5,7 @@ export type IncomeFrequency = "monthly" | "quarterly" | "half_yearly" | "yearly"
 export type IncomeEntryStatus = "received" | "pending" | "empty"
 
 export interface JointHolder {
+  memberId?: string | null
   name: string
   sharePercent: number
 }

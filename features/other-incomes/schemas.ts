@@ -60,6 +60,7 @@ export const ENTRY_STATUS_OPTIONS: {
 ]
 
 export const jointHolderSchema = z.object({
+  memberId: z.string().nullable().optional(),
   name: z
     .string()
     .trim()

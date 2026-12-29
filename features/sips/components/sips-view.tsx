@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { useAuthStore } from "@/features/auth/store"
+import { useBanks } from "@/features/directory/hooks"
 import { useCachedQuery, useRevalidate } from "@/lib/query/hooks"
 import { fetchMutualFunds, fetchRds, incrementRdPaid } from "../service"
 import type { MutualFund, RdRecord, SipsTab } from "../types"
@@ -19,6 +20,7 @@ import { SipsToolbar } from "./sips-toolbar"
 /** Card-based SIPs view combining Recurring Deposits and Mutual Funds. */
 export function SipsView() {
   const uid = useAuthStore((state) => state.user?.uid ?? "")
+  const { banks } = useBanks(uid)
   const revalidate = useRevalidate()
   const rdKey = useMemo(() => ["rds", uid] as const, [uid])
   const mfKey = useMemo(() => ["mutual_funds", uid] as const, [uid])
@@ -157,6 +159,7 @@ export function SipsView() {
             <RdCard
               key={rd.id}
               rd={rd}
+              banks={banks}
               isIncrementing={incrementingId === rd.id}
               onIncrementPaid={(item) => void handleIncrementPaid(item)}
               onEdit={(item) => {

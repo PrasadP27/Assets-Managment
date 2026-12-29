@@ -15,7 +15,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import type { Member } from "@/features/directory/types"
+import { resolveMemberName } from "@/features/directory/utils"
 import { formatInr, formatIsoDate, formatOrdinalDay } from "@/lib/format"
+import { maskAmount, usePrivacyStore } from "@/lib/privacy-store"
 import { INCOME_FREQUENCY_LABELS, INCOME_TYPE_LABELS } from "../schemas"
 import type { OtherIncomeAsset } from "../types"
 import {
@@ -26,6 +29,7 @@ import {
 
 interface IncomeCardProps {
   asset: OtherIncomeAsset
+  members?: Member[]
   onLogIncome: (asset: OtherIncomeAsset) => void
   onDelete: (asset: OtherIncomeAsset) => void
 }
@@ -33,9 +37,11 @@ interface IncomeCardProps {
 /** Borderless other-income asset card linking to the dedicated history screen. */
 export function IncomeCard({
   asset,
+  members = [],
   onLogIncome,
   onDelete,
 }: IncomeCardProps) {
+  const showAmounts = usePrivacyStore((state) => state.showAmounts)
   const isJoint = asset.ownershipType === "joint"
   const isRecurring = asset.incomeMode === "recurring" && asset.recurringIncome
   const isLumpSum = asset.incomeMode === "lump_sum" && asset.lumpSumAmount
@@ -130,18 +136,18 @@ export function IncomeCard({
                   : "Currently empty"}
           </p>
           <p className="font-display text-2xl font-medium text-foreground tabular-nums">
-            {grossExpected > 0 ? formatInr(myExpected) : "—"}
+            {grossExpected > 0 ? maskAmount(formatInr(myExpected), showAmounts) : "—"}
           </p>
           {isJoint && grossExpected > 0 ? (
             <p className="text-xs text-muted-foreground tabular-nums">
-              {asset.mySharePercent}% of {formatInr(grossExpected)}
+              {asset.mySharePercent}% of {maskAmount(formatInr(grossExpected), showAmounts)}
             </p>
           ) : null}
         </div>
         <div className="text-right">
           <p className="text-xs text-muted-foreground">Received</p>
           <p className="font-display text-sm font-medium text-foreground tabular-nums">
-            {formatInr(asset.myTotalReceived)}
+            {maskAmount(formatInr(asset.myTotalReceived), showAmounts)}
           </p>
         </div>
       </Link>
@@ -152,8 +158,9 @@ export function IncomeCard({
             You {asset.mySharePercent}%
           </span>
           {asset.jointHolders.map((holder, idx) => (
-            <span key={`${holder.name}-${idx}`}>
-              · {holder.name} {holder.sharePercent}%
+            <span key={`${holder.memberId ?? holder.name}-${idx}`}>
+              · {resolveMemberName(members, holder.memberId, holder.name)}{" "}
+              {holder.sharePercent}%
             </span>
           ))}
         </div>
@@ -166,7 +173,7 @@ export function IncomeCard({
             : isLumpSum && asset.lumpSumDate
               ? formatIsoDate(asset.lumpSumDate)
               : asset.depositTaken > 0
-                ? `Deposit ${formatInr(asset.depositTaken)}`
+                ? `Deposit ${maskAmount(formatInr(asset.depositTaken), showAmounts)}`
                 : "View history"}
         </span>
         <button

@@ -5,6 +5,7 @@ export type RdStatus = "active" | "maturing" | "matured" | "completed"
 
 export interface RdRecord {
   id: string
+  bankId?: string | null
   bankName: string
   depositAmount: number
   interestRate: number

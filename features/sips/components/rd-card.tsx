@@ -15,7 +15,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import type { BankAccount } from "@/features/directory/types"
+import { resolveBankName } from "@/features/directory/utils"
 import { formatInr, formatIsoDate } from "@/lib/format"
+import { maskAmount, usePrivacyStore } from "@/lib/privacy-store"
 import { RD_FREQUENCY_LABELS } from "../schemas"
 import type { RdRecord, RdStatus } from "../types"
 import { getRdStatus } from "../utils"
@@ -29,6 +32,7 @@ const RD_STATUS_META: Record<RdStatus, { label: string; tone: StatusTone }> = {
 
 interface RdCardProps {
   rd: RdRecord
+  banks?: BankAccount[]
   isIncrementing: boolean
   onIncrementPaid: (rd: RdRecord) => void
   onEdit: (rd: RdRecord) => void
@@ -38,11 +42,14 @@ interface RdCardProps {
 /** Borderless Recurring Deposit card with instalment progress and quick `+1 paid` action. */
 export function RdCard({
   rd,
+  banks = [],
   isIncrementing,
   onIncrementPaid,
   onEdit,
   onDelete,
 }: RdCardProps) {
+  const showAmounts = usePrivacyStore((state) => state.showAmounts)
+  const bankLabel = resolveBankName(banks, rd.bankId, rd.bankName)
   const status = getRdStatus(rd)
   const meta = RD_STATUS_META[status]
   const progress = Math.min(
@@ -60,7 +67,7 @@ export function RdCard({
               className="size-2 shrink-0 rounded-full bg-comp-2"
               aria-hidden="true"
             />
-            <h3 className="header-text truncate text-base">{rd.bankName}</h3>
+            <h3 className="header-text truncate text-base">{bankLabel}</h3>
           </div>
           <p className="mt-1 text-xs text-muted-foreground tabular-nums">
             RD · {RD_FREQUENCY_LABELS[rd.frequency]} · {rd.interestRate.toFixed(2)}%
@@ -73,7 +80,7 @@ export function RdCard({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                aria-label={`Actions for ${rd.bankName}`}
+                aria-label={`Actions for ${bankLabel}`}
                 className="inline-flex size-8 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <MoreHorizontalIcon className="size-4" strokeWidth={1.75} />
@@ -102,13 +109,13 @@ export function RdCard({
             {RD_FREQUENCY_LABELS[rd.frequency]} deposit
           </p>
           <p className="font-display text-2xl font-medium text-foreground tabular-nums">
-            {formatInr(rd.depositAmount)}
+            {maskAmount(formatInr(rd.depositAmount), showAmounts)}
           </p>
         </div>
         <div className="text-right">
           <p className="text-xs text-muted-foreground">Paid so far</p>
           <p className="font-display text-sm font-medium text-foreground tabular-nums">
-            {formatInr(rd.paidInstalments * rd.depositAmount)}
+            {maskAmount(formatInr(rd.paidInstalments * rd.depositAmount), showAmounts)}
           </p>
         </div>
       </div>

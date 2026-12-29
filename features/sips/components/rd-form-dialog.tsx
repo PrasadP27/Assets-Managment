@@ -1,20 +1,14 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { useForm, useWatch } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { BankSelect } from "@/components/bank-select"
+import { FormDatePicker } from "@/components/form-date-picker"
+import { FormDialog, FormSectionDivider } from "@/components/form-dialog"
+import { FormSelect } from "@/components/form-select"
 import { Input } from "@/components/ui/input"
 import { toastFirstError } from "@/features/auth/components/auth-form-parts"
 import { cn } from "@/lib/utils"
@@ -26,7 +20,7 @@ import {
 import { createRd, updateRd } from "../service"
 import type { RdRecord } from "../types"
 import { calculateRdMaturityDate, toRdFormValues } from "../utils"
-import { SIP_INPUT_CLASS, SIP_SELECT_CLASS, SipField } from "./sip-form-ui"
+import { SIP_INPUT_CLASS, SipField } from "./sip-form-ui"
 
 interface RdFormDialogProps {
   open: boolean
@@ -59,6 +53,8 @@ export function RdFormDialog({
     defaultValues: toRdFormValues(rd),
   })
 
+  const bankId = useWatch({ control, name: "bankId" }) ?? null
+  const bankName = useWatch({ control, name: "bankName" }) ?? ""
   const startDate = useWatch({ control, name: "startDate" })
   const frequency = useWatch({ control, name: "frequency" })
   const totalInstalments = useWatch({ control, name: "totalInstalments" })
@@ -84,15 +80,6 @@ export function RdFormDialog({
     }
   }, [open, startDate, frequency, totalInstalments, setValue])
 
-  const maturityField = register("maturityDate")
-
-  const handleMaturityChange: React.ChangeEventHandler<HTMLInputElement> = (
-    event
-  ) => {
-    isMaturityManualRef.current = true
-    void maturityField.onChange(event)
-  }
-
   const onSubmit = async (values: RdFormInput) => {
     try {
       if (rd) {
@@ -114,144 +101,143 @@ export function RdFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto p-6 sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit RD" : "Add RD"}</DialogTitle>
-          <DialogDescription>
-            {isEditing
-              ? "Update recurring deposit details and instalment progress"
-              : "Track a recurring deposit and monitor paid instalments"}
-          </DialogDescription>
-        </DialogHeader>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? "Edit RD" : "Add RD"}
+      description={
+        isEditing
+          ? "Update recurring deposit details and instalment progress"
+          : "Track a recurring deposit and monitor paid instalments"
+      }
+      formId="rd-form"
+      onSubmit={handleSubmit(onSubmit, toastFirstError)}
+      submitLabel={isEditing ? "Save changes" : "Add RD"}
+      isSubmitting={isSubmitting}
+    >
+      <section className="flex flex-col gap-3">
+        <SipField id="rd-bank" label="Bank name" required>
+          <BankSelect
+            id="rd-bank"
+            uid={uid}
+            bankId={bankId}
+            fallbackName={bankName}
+            onChange={({ bankId: nextId, bankName: nextName }) => {
+              setValue("bankId", nextId, { shouldDirty: true })
+              setValue("bankName", nextName, { shouldDirty: true })
+            }}
+            placeholder="Select bank"
+          />
+        </SipField>
 
-        <form
-          onSubmit={handleSubmit(onSubmit, toastFirstError)}
-          className="flex flex-col gap-4"
-          noValidate
-        >
-          <SipField id="rd-bank" label="Bank name" required>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <SipField id="rd-amount" label="Deposit amount (INR)" required>
             <Input
-              id="rd-bank"
-              placeholder="HDFC Bank"
-              className={SIP_INPUT_CLASS}
-              {...register("bankName")}
+              id="rd-amount"
+              type="number"
+              inputMode="decimal"
+              min="1"
+              step="any"
+              placeholder="5000"
+              className={cn(SIP_INPUT_CLASS, "tabular-nums")}
+              {...register("depositAmount", { valueAsNumber: true })}
             />
           </SipField>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <SipField id="rd-amount" label="Deposit amount (INR)" required>
-              <Input
-                id="rd-amount"
-                type="number"
-                inputMode="decimal"
-                min="1"
-                step="any"
-                placeholder="5000"
-                className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-                {...register("depositAmount", { valueAsNumber: true })}
-              />
-            </SipField>
-            <SipField id="rd-rate" label="Interest rate (%)" required>
-              <Input
-                id="rd-rate"
-                type="number"
-                inputMode="decimal"
-                min="0.01"
-                max="50"
-                step="0.01"
-                placeholder="6.5"
-                className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-                {...register("interestRate", { valueAsNumber: true })}
-              />
-            </SipField>
-          </div>
-
-          <SipField id="rd-frequency" label="Deposit frequency" required>
-            <select
-              id="rd-frequency"
-              className={SIP_SELECT_CLASS}
-              {...register("frequency")}
-            >
-              {RD_FREQUENCY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+          <SipField id="rd-rate" label="Interest rate (%)" required>
+            <Input
+              id="rd-rate"
+              type="number"
+              inputMode="decimal"
+              min="0.01"
+              max="50"
+              step="0.01"
+              placeholder="6.5"
+              className={cn(SIP_INPUT_CLASS, "tabular-nums")}
+              {...register("interestRate", { valueAsNumber: true })}
+            />
           </SipField>
+        </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <SipField id="rd-start-date" label="Start date" required>
-              <Input
-                id="rd-start-date"
-                type="date"
-                className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-                {...register("startDate")}
+        <SipField id="rd-frequency" label="Deposit frequency" required>
+          <Controller
+            control={control}
+            name="frequency"
+            render={({ field }) => (
+              <FormSelect
+                id="rd-frequency"
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+                options={RD_FREQUENCY_OPTIONS}
               />
-            </SipField>
-            <SipField id="rd-maturity-date" label="Maturity date" required>
-              <Input
-                id="rd-maturity-date"
-                type="date"
-                className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-                {...maturityField}
-                onChange={handleMaturityChange}
-              />
-            </SipField>
-          </div>
+            )}
+          />
+        </SipField>
+      </section>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <SipField id="rd-total" label="Total instalments" required>
-              <Input
-                id="rd-total"
-                type="number"
-                inputMode="numeric"
-                min="1"
-                max="600"
-                step="1"
-                placeholder="36"
-                className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-                {...register("totalInstalments", { valueAsNumber: true })}
-              />
-            </SipField>
-            <SipField id="rd-paid" label="Paid instalments" required>
-              <Input
-                id="rd-paid"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                max="600"
-                step="1"
-                placeholder="12"
-                className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-                {...register("paidInstalments", { valueAsNumber: true })}
-              />
-            </SipField>
-          </div>
+      <FormSectionDivider />
 
-          <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-foreground text-background hover:bg-foreground/90"
-            >
-              {isSubmitting ? (
-                <Loader2Icon className="size-4 animate-spin" />
-              ) : null}
-              {isEditing ? "Save changes" : "Add RD"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <section className="flex flex-col gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <SipField id="rd-start-date" label="Start date" required>
+            <Controller
+              control={control}
+              name="startDate"
+              render={({ field }) => (
+                <FormDatePicker
+                  id="rd-start-date"
+                  value={field.value ?? ""}
+                  onValueChange={field.onChange}
+                />
+              )}
+            />
+          </SipField>
+          <SipField id="rd-maturity-date" label="Maturity date" required>
+            <Controller
+              control={control}
+              name="maturityDate"
+              render={({ field }) => (
+                <FormDatePicker
+                  id="rd-maturity-date"
+                  value={field.value ?? ""}
+                  onValueChange={(next) => {
+                    isMaturityManualRef.current = true
+                    field.onChange(next)
+                  }}
+                />
+              )}
+            />
+          </SipField>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <SipField id="rd-total" label="Total instalments" required>
+            <Input
+              id="rd-total"
+              type="number"
+              inputMode="numeric"
+              min="1"
+              max="600"
+              step="1"
+              placeholder="36"
+              className={cn(SIP_INPUT_CLASS, "tabular-nums")}
+              {...register("totalInstalments", { valueAsNumber: true })}
+            />
+          </SipField>
+          <SipField id="rd-paid" label="Paid instalments" required>
+            <Input
+              id="rd-paid"
+              type="number"
+              inputMode="numeric"
+              min="0"
+              max="600"
+              step="1"
+              placeholder="12"
+              className={cn(SIP_INPUT_CLASS, "tabular-nums")}
+              {...register("paidInstalments", { valueAsNumber: true })}
+            />
+          </SipField>
+        </div>
+      </section>
+    </FormDialog>
   )
 }

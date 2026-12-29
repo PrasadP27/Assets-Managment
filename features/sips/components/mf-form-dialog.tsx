@@ -3,18 +3,9 @@
 import { useEffect, useRef } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { FormDialog, FormSectionDivider } from "@/components/form-dialog"
 import { toastFirstError } from "@/features/auth/components/auth-form-parts"
 import { getTodayIsoDate } from "@/features/fds/utils"
 import { mutualFundSchema, type MutualFundFormInput } from "../schemas"
@@ -157,76 +148,56 @@ export function MfFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto p-6 sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>
-            {isEditing ? "Edit mutual fund" : "Add mutual fund"}
-          </DialogTitle>
-          <DialogDescription>
-            {isEditing
-              ? "Update fund details and schedule"
-              : "Track a SIP or lump sum mutual fund with optional transaction logging"}
-          </DialogDescription>
-        </DialogHeader>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? "Edit mutual fund" : "Add mutual fund"}
+      description={
+        isEditing
+          ? "Update fund details and schedule"
+          : "Track a SIP or lump sum mutual fund with optional transaction logging"
+      }
+      formId="mf-form"
+      onSubmit={handleSubmit(onSubmit, toastFirstError)}
+      submitLabel={isEditing ? "Save changes" : "Add fund"}
+      isSubmitting={isSubmitting}
+    >
+      <MfCommonFields
+        register={register}
+        planType={planType}
+        investmentType={investmentType}
+        onPlanTypeChange={handlePlanTypeChange}
+        onInvestmentTypeChange={handleInvestmentTypeChange}
+      />
 
-        <form
-          onSubmit={handleSubmit(onSubmit, toastFirstError)}
-          className="flex flex-col gap-5"
-          noValidate
-        >
-          <MfCommonFields
+      <FormSectionDivider />
+
+      {investmentType === "sip" ? (
+        <MfSipFields register={register} control={control} />
+      ) : (
+        <MfLumpSumFields
+          register={register}
+          control={control}
+          onUnitsManualChange={() => {
+            isLsUnitsManualRef.current = true
+          }}
+        />
+      )}
+
+      {!isEditing ? (
+        <>
+          <FormSectionDivider />
+          <MfInitialTxFields
             register={register}
-            planType={planType}
-            investmentType={investmentType}
-            onPlanTypeChange={handlePlanTypeChange}
-            onInvestmentTypeChange={handleInvestmentTypeChange}
+            control={control}
+            enabled={logInitialTx}
+            onToggle={handleInitialTxToggle}
+            onUnitsManualChange={() => {
+              isTxUnitsManualRef.current = true
+            }}
           />
-
-          {investmentType === "sip" ? (
-            <MfSipFields register={register} />
-          ) : (
-            <MfLumpSumFields
-              register={register}
-              onUnitsManualChange={() => {
-                isLsUnitsManualRef.current = true
-              }}
-            />
-          )}
-
-          {!isEditing ? (
-            <MfInitialTxFields
-              register={register}
-              enabled={logInitialTx}
-              onToggle={handleInitialTxToggle}
-              onUnitsManualChange={() => {
-                isTxUnitsManualRef.current = true
-              }}
-            />
-          ) : null}
-
-          <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-foreground text-background hover:bg-foreground/90"
-            >
-              {isSubmitting ? (
-                <Loader2Icon className="size-4 animate-spin" />
-              ) : null}
-              {isEditing ? "Save changes" : "Add fund"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </>
+      ) : null}
+    </FormDialog>
   )
 }

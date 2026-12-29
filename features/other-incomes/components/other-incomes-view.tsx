@@ -2,12 +2,13 @@
 
 import Link from "next/link"
 import { useCallback, useMemo, useState } from "react"
-import { PlusIcon, RefreshCwIcon, SearchIcon } from "lucide-react"
+import { PlusIcon, SearchIcon } from "lucide-react"
+import { RefreshButton } from "@/components/refresh-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useAuthStore } from "@/features/auth/store"
+import { useMembers } from "@/features/directory/hooks"
 import { useCachedQuery, useRevalidate } from "@/lib/query/hooks"
-import { cn } from "@/lib/utils"
 import { fetchOtherIncomes } from "../service"
 import type { OtherIncomeAsset } from "../types"
 import { filterIncomeAssets } from "../utils"
@@ -18,6 +19,7 @@ import { LogIncomeDialog } from "./log-income-dialog"
 /** Card-based Other Incomes list linking to dedicated add, edit, and history pages. */
 export function OtherIncomesView() {
   const uid = useAuthStore((state) => state.user?.uid ?? "")
+  const { members } = useMembers(uid)
   const revalidate = useRevalidate()
   const queryKey = useMemo(() => ["other_incomes", uid] as const, [uid])
 
@@ -72,22 +74,11 @@ export function OtherIncomesView() {
         </div>
 
         <div className="flex items-center justify-end gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-lg"
-            aria-label="Refresh other incomes"
+          <RefreshButton
             onClick={handleSaved}
-            className="size-11 rounded-2xl bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <RefreshCwIcon
-              className={cn(
-                "size-4",
-                isFetching && !isLoading && "animate-spin"
-              )}
-              strokeWidth={1.75}
-            />
-          </Button>
+            isRefreshing={isFetching && !isLoading}
+            ariaLabel="Refresh other incomes"
+          />
 
           <Button
             asChild
@@ -133,6 +124,7 @@ export function OtherIncomesView() {
             <IncomeCard
               key={asset.id}
               asset={asset}
+              members={members}
               onLogIncome={(item) => setLogAssetId(item.id)}
               onDelete={setDeleteAsset}
             />

@@ -9,28 +9,30 @@ Single-panel personal asset management web app tracking **Shares**, **Fixed Depo
 Exact tokens migrated from `AppColors`:
 
 ### Neutrals
-| Token | Hex | Role |
-| --- | --- | --- |
-| `black` | `#000000` | Pure black (rare, high-contrast ink/overlays) |
-| `neutral-900` | `#090B0C` | Dark canvas background |
-| `neutral-850` | `#121418` | Dark elevated surface / card / sidebar |
-| `neutral-800` | `#23292E` | Dark secondary surface / input / hover |
-| `neutral-700` | `#2F3338` | Dark border / divider |
-| `neutral-600` | `#474D54` | Dark strong border / muted icon |
-| `neutral-500` | `#646973` | Muted text (light & dark secondary captions) |
-| `neutral-400` | `#8E939D` | Secondary text on dark / placeholder |
-| `neutral-300` | `#C5C9CE` | Light strong border / disabled |
-| `neutral-200` | `#E7E9ED` | Light canvas secondary / border / divider |
-| `white` | `#FFFFFF` | Light card surface / pure white ink |
+
+| Token         | Hex       | Role                                          |
+| ------------- | --------- | --------------------------------------------- |
+| `black`       | `#000000` | Pure black (rare, high-contrast ink/overlays) |
+| `neutral-900` | `#090B0C` | Dark canvas background                        |
+| `neutral-850` | `#121418` | Dark elevated surface / card / sidebar        |
+| `neutral-800` | `#23292E` | Dark secondary surface / input / hover        |
+| `neutral-700` | `#2F3338` | Dark border / divider                         |
+| `neutral-600` | `#474D54` | Dark strong border / muted icon               |
+| `neutral-500` | `#646973` | Muted text (light & dark secondary captions)  |
+| `neutral-400` | `#8E939D` | Secondary text on dark / placeholder          |
+| `neutral-300` | `#C5C9CE` | Light strong border / disabled                |
+| `neutral-200` | `#E7E9ED` | Light canvas secondary / border / divider     |
+| `white`       | `#FFFFFF` | Light card surface / pure white ink           |
 
 ### Brand & Accents
-| Family | Light Variant | Dark Variant | Semantic Role |
-| --- | --- | --- | --- |
-| **Primary** (Mint/Emerald) | `#58F4A8` | `#05CA98` | Brand primary, positive returns, gains, active states, primary CTA |
-| **Secondary** (Violet) | `#936BFF` | `#5E2AE8` | Mutual Funds / SIPs accent, secondary actions, chart series 2 |
-| **Tertiary** (Coral/Red) | `#FF7D85` | `#F94B5F` | Negative returns, losses, destructive actions, alerts |
-| **Complimentary 1** (Blue) | `#567FFE` | `#1951F4` | Shares / Equities accent, info states, links, chart series 3 |
-| **Complimentary 2** (Amber) | `#FFEB7B` | `#FFC631` | Fixed Deposits (FDs) accent, pending/maturity warnings, chart series 4 |
+
+| Family                      | Light Variant | Dark Variant | Semantic Role                                                          |
+| --------------------------- | ------------- | ------------ | ---------------------------------------------------------------------- |
+| **Primary** (Mint/Emerald)  | `#58F4A8`     | `#05CA98`    | Brand primary, positive returns, gains, active states, primary CTA     |
+| **Secondary** (Violet)      | `#936BFF`     | `#5E2AE8`    | Mutual Funds / SIPs accent, secondary actions, chart series 2          |
+| **Tertiary** (Coral/Red)    | `#FF7D85`     | `#F94B5F`    | Negative returns, losses, destructive actions, alerts                  |
+| **Complimentary 1** (Blue)  | `#567FFE`     | `#1951F4`    | Shares / Equities accent, info states, links, chart series 3           |
+| **Complimentary 2** (Amber) | `#FFEB7B`     | `#FFC631`    | Fixed Deposits (FDs) accent, pending/maturity warnings, chart series 4 |
 
 > **Usage rule:** Use `*Dark` variants as text/accent fills on **light** backgrounds (better contrast), and `*Light` variants as accents/text/fills on **dark** backgrounds.
 
@@ -43,75 +45,78 @@ Use CSS custom properties with `.dark` class switching (compatible with `next-th
 ```css
 :root {
   /* Surfaces */
-  --bg-canvas: #E7E9ED;        /* neutral-200 — subtle off-white canvas */
-  --bg-surface: #FFFFFF;       /* white — cards, modals, tables */
-  --bg-surface-muted: #F4F5F7; /* light tint inside cards/rows */
-  --bg-input: #FFFFFF;
+  --bg-canvas: #e7e9ed; /* neutral-200 — subtle off-white canvas */
+  --bg-surface: #ffffff; /* white — cards, modals, tables */
+  --bg-surface-muted: #f4f5f7; /* light tint inside cards/rows */
+  --bg-input: #ffffff;
 
   /* Borders */
-  --border-subtle: #E7E9ED;    /* neutral-200 */
-  --border-default: #C5C9CE;   /* neutral-300 */
+  --border-subtle: #e7e9ed; /* neutral-200 */
+  --border-default: #c5c9ce; /* neutral-300 */
 
   /* Typography */
-  --text-primary: #090B0C;     /* neutral-900 */
-  --text-secondary: #474D54;   /* neutral-600 */
-  --text-muted: #646973;       /* neutral-500 */
-  --text-on-accent: #090B0C;
+  --text-primary: #090b0c; /* neutral-900 */
+  --text-secondary: #474d54; /* neutral-600 */
+  --text-muted: #646973; /* neutral-500 */
+  --text-on-accent: #090b0c;
 
   /* Brand & Status (use dark shades on light surfaces) */
-  --primary: #05CA98;
+  --primary: #05ca98;
   --primary-soft: rgba(5, 202, 152, 0.12);
-  --secondary: #5E2AE8;
-  --secondary-soft: rgba(94, 42, 232, 0.10);
-  --tertiary: #F94B5F;
-  --tertiary-soft: rgba(249, 75, 95, 0.10);
-  --comp-1: #1951F4;
-  --comp-1-soft: rgba(25, 81, 244, 0.10);
-  --comp-2: #FFC631;
+  --secondary: #5e2ae8;
+  --secondary-soft: rgba(94, 42, 232, 0.1);
+  --tertiary: #f94b5f;
+  --tertiary-soft: rgba(249, 75, 95, 0.1);
+  --comp-1: #1951f4;
+  --comp-1-soft: rgba(25, 81, 244, 0.1);
+  --comp-2: #ffc631;
   --comp-2-soft: rgba(255, 198, 49, 0.18);
 
   /* Elevation */
-  --shadow-card: 0 1px 2px rgba(9, 11, 12, 0.06), 0 4px 16px rgba(9, 11, 12, 0.04);
+  --shadow-card:
+    0 1px 2px rgba(9, 11, 12, 0.06), 0 4px 16px rgba(9, 11, 12, 0.04);
   --shadow-popover: 0 12px 32px rgba(9, 11, 12, 0.12);
 }
 
 .dark {
   /* Surfaces */
-  --bg-canvas: #090B0C;        /* neutral-900 */
-  --bg-surface: #121418;       /* neutral-850 */
-  --bg-surface-muted: #23292E; /* neutral-800 */
-  --bg-input: #23292E;         /* neutral-800 */
+  --bg-canvas: #090b0c; /* neutral-900 */
+  --bg-surface: #121418; /* neutral-850 */
+  --bg-surface-muted: #23292e; /* neutral-800 */
+  --bg-input: #23292e; /* neutral-800 */
 
   /* Borders */
-  --border-subtle: #23292E;    /* neutral-800 */
-  --border-default: #2F3338;   /* neutral-700 */
+  --border-subtle: #23292e; /* neutral-800 */
+  --border-default: #2f3338; /* neutral-700 */
 
   /* Typography */
-  --text-primary: #FFFFFF;     /* white */
-  --text-secondary: #C5C9CE;   /* neutral-300 */
-  --text-muted: #8E939D;       /* neutral-400 */
-  --text-on-accent: #090B0C;
+  --text-primary: #ffffff; /* white */
+  --text-secondary: #c5c9ce; /* neutral-300 */
+  --text-muted: #8e939d; /* neutral-400 */
+  --text-on-accent: #090b0c;
 
   /* Brand & Status (use light shades on dark surfaces) */
-  --primary: #58F4A8;
+  --primary: #58f4a8;
   --primary-soft: rgba(88, 244, 168, 0.14);
-  --secondary: #936BFF;
+  --secondary: #936bff;
   --secondary-soft: rgba(147, 107, 255, 0.16);
-  --tertiary: #FF7D85;
+  --tertiary: #ff7d85;
   --tertiary-soft: rgba(255, 125, 133, 0.14);
-  --comp-1: #567FFE;
+  --comp-1: #567ffe;
   --comp-1-soft: rgba(86, 127, 254, 0.16);
-  --comp-2: #FFEB7B;
+  --comp-2: #ffeb7b;
   --comp-2-soft: rgba(255, 235, 123, 0.14);
 
   /* Elevation (rely on borders over heavy shadows) */
-  --shadow-card: 0 0 0 1px #23292E;
+  --shadow-card: 0 0 0 1px #23292e;
   --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.55);
 }
 ```
 
 ### Asset Class Color Mapping
+
 Consistent across charts, category pills, icons, and breakdown bars:
+
 - **Shares / Equities** → `Complimentary 1` (`#1951F4` light / `#567FFE` dark)
 - **Mutual Funds** → `Secondary` (`#5E2AE8` light / `#936BFF` dark)
 - **SIPs** → `Primary` (`#05CA98` light / `#58F4A8` dark)
@@ -126,6 +131,7 @@ Consistent across charts, category pills, icons, and breakdown bars:
 ## 3. Typography
 
 Both local fonts live in `/public/fonts`:
+
 - **Display / Headings:** `public/fonts/Telegraf.otf` (`--font-telegraf`)
 - **Body / UI / Financial Figures:** `public/fonts/SF-Pro-Display.otf` (`--font-sf-pro`)
 
@@ -144,21 +150,23 @@ Both local fonts live in `/public/fonts`:
 
 :root {
   --font-display: "Telegraf", system-ui, sans-serif;
-  --font-sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans:
+    "SF Pro Display", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 ```
 
 ### Type Scale (Responsive with `clamp`)
-| Role | Font | Size | Weight | Line Height | Tracking |
-| --- | --- | --- | --- | --- | --- |
-| Net Worth Hero | `Telegraf` | `clamp(2rem, 4vw, 3rem)` | 700 | 1.1 | `-0.03em` |
-| Page Title (H1) | `Telegraf` | `clamp(1.5rem, 2.5vw, 2rem)` | 600 | 1.2 | `-0.02em` |
-| Section Heading (H2) | `Telegraf` | `clamp(1.125rem, 1.5vw, 1.375rem)` | 600 | 1.25 | `-0.015em` |
-| Card Title (H3) | `Telegraf` | `1rem` | 600 | 1.3 | `-0.01em` |
-| KPI Value | `SF Pro Display` | `clamp(1.25rem, 2vw, 1.5rem)` | 600 | 1.2 | `-0.01em` |
-| Body | `SF Pro Display` | `0.9375rem` (15px) | 400 | 1.5 | `0` |
-| Table Cell / Control | `SF Pro Display` | `0.875rem` (14px) | 500 | 1.4 | `0` |
-| Caption / Label | `SF Pro Display` | `0.75rem` (12px) | 500 | 1.35 | `0.01em` |
+
+| Role                 | Font             | Size                               | Weight | Line Height | Tracking   |
+| -------------------- | ---------------- | ---------------------------------- | ------ | ----------- | ---------- |
+| Net Worth Hero       | `Telegraf`       | `clamp(2rem, 4vw, 3rem)`           | 700    | 1.1         | `-0.03em`  |
+| Page Title (H1)      | `Telegraf`       | `clamp(1.5rem, 2.5vw, 2rem)`       | 600    | 1.2         | `-0.02em`  |
+| Section Heading (H2) | `Telegraf`       | `clamp(1.125rem, 1.5vw, 1.375rem)` | 600    | 1.25        | `-0.015em` |
+| Card Title (H3)      | `Telegraf`       | `1rem`                             | 600    | 1.3         | `-0.01em`  |
+| KPI Value            | `SF Pro Display` | `clamp(1.25rem, 2vw, 1.5rem)`      | 600    | 1.2         | `-0.01em`  |
+| Body                 | `SF Pro Display` | `0.9375rem` (15px)                 | 400    | 1.5         | `0`        |
+| Table Cell / Control | `SF Pro Display` | `0.875rem` (14px)                  | 500    | 1.4         | `0`        |
+| Caption / Label      | `SF Pro Display` | `0.75rem` (12px)                   | 500    | 1.35        | `0.01em`   |
 
 **Financial numbers rule:** Apply `font-variant-numeric: tabular-nums lining-nums;` on all currency values, percentages, quantities, NAVs, and table numeric columns so digits align vertically.
 
@@ -169,14 +177,15 @@ Both local fonts live in `/public/fonts`:
 Mobile-first layout designed to work seamlessly from `360px` phones to `1440px+` widescreens.
 
 ### Breakpoints (Tailwind defaults)
-| Name | Width | Target | Navigation |
-| --- | --- | --- | --- |
-| `base` | `< 640px` | Mobile phones | Sticky top bar + fixed bottom nav bar (max 5 items) |
-| `sm` | `>= 640px` | Large phones | Sticky top bar + bottom nav bar |
-| `md` | `>= 768px` | Tablets | Compact top bar or collapsible icon rail (`72px`) |
-| `lg` | `>= 1024px` | Laptops | Fixed left sidebar (`240px`) + fluid main panel |
-| `xl` | `>= 1280px` | Desktop | Fixed left sidebar (`256px`) + max-width content (`1400px`) |
-| `2xl` | `>= 1536px` | Wide screens | Centered shell (`max-w-[1440px]`) with generous margins |
+
+| Name   | Width       | Target        | Navigation                                                  |
+| ------ | ----------- | ------------- | ----------------------------------------------------------- |
+| `base` | `< 640px`   | Mobile phones | Sticky top bar + fixed bottom nav bar (max 5 items)         |
+| `sm`   | `>= 640px`  | Large phones  | Sticky top bar + bottom nav bar                             |
+| `md`   | `>= 768px`  | Tablets       | Compact top bar or collapsible icon rail (`72px`)           |
+| `lg`   | `>= 1024px` | Laptops       | Fixed left sidebar (`240px`) + fluid main panel             |
+| `xl`   | `>= 1280px` | Desktop       | Fixed left sidebar (`256px`) + max-width content (`1400px`) |
+| `2xl`  | `>= 1536px` | Wide screens  | Centered shell (`max-w-[1440px]`) with generous margins     |
 
 ### Layout Rules by Breakpoint
 
@@ -227,10 +236,10 @@ Mobile-first layout designed to work seamlessly from `360px` phones to `1440px+`
 ## 6. Core Component Guidelines
 
 - **Buttons**
-  - *Primary:* Solid `--primary` fill, `--text-on-accent` (`#090B0C`) text, hover slight brightness shift.
-  - *Secondary:* `--bg-surface-muted` fill, `1px solid var(--border-default)`, `--text-primary` text.
-  - *Ghost:* Transparent fill, hover `--bg-surface-muted`.
-  - *Destructive:* `--tertiary-soft` fill, `--tertiary` text (or solid `--tertiary` on confirm).
+  - _Primary:_ Solid `--primary` fill, `--text-on-accent` (`#090B0C`) text, hover slight brightness shift.
+  - _Secondary:_ `--bg-surface-muted` fill, `1px solid var(--border-default)`, `--text-primary` text.
+  - _Ghost:_ Transparent fill, hover `--bg-surface-muted`.
+  - _Destructive:_ `--tertiary-soft` fill, `--tertiary` text (or solid `--tertiary` on confirm).
 - **Asset Category Pills**
   - Soft tinted background (`--*-soft`) + matching strong foreground color + compact icon.
 - **Return Delta Chips**
@@ -245,7 +254,7 @@ Mobile-first layout designed to work seamlessly from `360px` phones to `1440px+`
 
 ## 7. Motion & Accessibility
 
-- Keep motion crisp and functional: `150ms–220ms cubic-bezier(0.2, 0, 0, 1)` for hovers, drawers, tabs, and theme switches.
+- Keep motion crisp and functional: `300ms–400ms cubic-bezier(0.2, 0, 0, 1)` for hovers, drawers, tabs, and theme switches.
 - Honor `prefers-reduced-motion: reduce` (disable non-essential chart/entry animations).
 - Maintain WCAG AA contrast (`>= 4.5:1` for body text, `>= 3:1` for large headings/UI icons) in both light and dark modes.
 - Never rely on color alone for gain/loss — always pair with `+`/`-` sign and directional arrow.

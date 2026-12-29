@@ -2,7 +2,9 @@
 
 import { useRef, useState } from "react"
 import { ChevronDownIcon } from "lucide-react"
-import type { UseFormRegister } from "react-hook-form"
+import { Controller, type Control, type UseFormRegister } from "react-hook-form"
+import { FormDatePicker } from "@/components/form-date-picker"
+import { FormSelect } from "@/components/form-select"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import {
@@ -15,8 +17,6 @@ import type { ShareExchange, ShareHolding } from "../types"
 
 const FIELD_INPUT_CLASS =
   "h-11 bg-muted/60 px-3.5 text-sm placeholder:text-muted-foreground/70"
-const FIELD_SELECT_CLASS =
-  "h-11 w-full min-w-0 appearance-none rounded-2xl border-0 bg-muted/60 px-3.5 text-sm text-foreground outline-none transition-[color,box-shadow,background-color] duration-150 focus-visible:ring-2 focus-visible:ring-ring/40"
 const TOTAL_FORMATTER = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
@@ -226,6 +226,7 @@ interface MergePreview {
 
 interface SharePurchaseFieldsProps {
   register: UseFormRegister<ShareFormInput>
+  control: Control<ShareFormInput>
   totalInvestment: number
   mergePreview?: MergePreview | null
 }
@@ -233,6 +234,7 @@ interface SharePurchaseFieldsProps {
 /** Renders purchase fields with live total investment and optional merge summary. */
 export function SharePurchaseFields({
   register,
+  control,
   totalInvestment,
   mergePreview = null,
 }: SharePurchaseFieldsProps) {
@@ -265,11 +267,16 @@ export function SharePurchaseFields({
           />
         </Field>
         <Field id="share-date" label="Purchase date" required>
-          <Input
-            id="share-date"
-            type="date"
-            className={cn(FIELD_INPUT_CLASS, "tabular-nums")}
-            {...register("purchaseDate")}
+          <Controller
+            control={control}
+            name="purchaseDate"
+            render={({ field }) => (
+              <FormDatePicker
+                id="share-date"
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+              />
+            )}
           />
         </Field>
       </div>
@@ -349,8 +356,10 @@ export function SharePurchaseFields({
 /** Renders optional broker, demat account, investment type, category, and notes. */
 export function ShareAdditionalFields({
   register,
+  control,
 }: {
   register: UseFormRegister<ShareFormInput>
+  control: Control<ShareFormInput>
 }) {
   return (
     <section className="flex flex-col gap-3">
@@ -376,32 +385,34 @@ export function ShareAdditionalFields({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field id="share-type" label="Investment type">
-          <select
-            id="share-type"
-            className={FIELD_SELECT_CLASS}
-            {...register("investmentType")}
-          >
-            <option value="">Select type</option>
-            {INVESTMENT_TYPE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <Controller
+            control={control}
+            name="investmentType"
+            render={({ field }) => (
+              <FormSelect
+                id="share-type"
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+                options={[{ value: "", label: "Select type" }, ...INVESTMENT_TYPE_OPTIONS]}
+                placeholder="Select type"
+              />
+            )}
+          />
         </Field>
         <Field id="share-category" label="Portfolio category">
-          <select
-            id="share-category"
-            className={FIELD_SELECT_CLASS}
-            {...register("portfolioCategory")}
-          >
-            <option value="">Select category</option>
-            {PORTFOLIO_CATEGORY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <Controller
+            control={control}
+            name="portfolioCategory"
+            render={({ field }) => (
+              <FormSelect
+                id="share-category"
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+                options={[{ value: "", label: "Select category" }, ...PORTFOLIO_CATEGORY_OPTIONS]}
+                placeholder="Select category"
+              />
+            )}
+          />
         </Field>
       </div>
 

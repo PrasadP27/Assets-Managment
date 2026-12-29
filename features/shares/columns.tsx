@@ -1,6 +1,7 @@
 import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import { StatusPill } from "@/components/data-table/status-pill"
 import type { DataTableColumn } from "@/components/data-table/types"
+import { maskAmount } from "@/lib/privacy-store"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,6 +26,7 @@ const PRICE_FORMATTER = new Intl.NumberFormat("en-IN", {
 export interface ShareRowActions {
   onEdit: (share: ShareHolding) => void
   onDelete: (share: ShareHolding) => void
+  showAmount?: boolean
 }
 
 /** Formats signed P&L amount with percentage delta. */
@@ -68,6 +70,7 @@ function ShareActionsMenu({
 export function createShareColumns({
   onEdit,
   onDelete,
+  showAmount = true,
 }: ShareRowActions): DataTableColumn<ShareHolding>[] {
   return [
     {
@@ -102,10 +105,10 @@ export function createShareColumns({
         return (
           <div className="flex flex-col items-end">
             <span className="font-medium text-foreground tabular-nums">
-              {CURRENCY_FORMATTER.format(avgValue)}
+              {maskAmount(CURRENCY_FORMATTER.format(avgValue), showAmount)}
             </span>
             <span className="text-xs text-muted-foreground tabular-nums">
-              {PRICE_FORMATTER.format(avgPrice)} / share
+              {showAmount ? `${PRICE_FORMATTER.format(avgPrice)} / share` : "••••"}
             </span>
           </div>
         )
@@ -120,10 +123,10 @@ export function createShareColumns({
         return (
           <div className="flex flex-col items-end">
             <span className="font-medium text-foreground tabular-nums">
-              {CURRENCY_FORMATTER.format(currentValue)}
+              {maskAmount(CURRENCY_FORMATTER.format(currentValue), showAmount)}
             </span>
             <span className="text-xs text-muted-foreground tabular-nums">
-              {PRICE_FORMATTER.format(effectiveCurrentPrice)} / share
+              {showAmount ? `${PRICE_FORMATTER.format(effectiveCurrentPrice)} / share` : "••••"}
             </span>
           </div>
         )
@@ -137,10 +140,10 @@ export function createShareColumns({
         const { pnl, pnlPercent } = getShareTotals(share)
         return (
           <StatusPill
-            tone={pnl >= 0 ? "success" : "danger"}
+            tone={showAmount ? (pnl >= 0 ? "success" : "danger") : "neutral"}
             className="font-display tabular-nums"
           >
-            {formatPnl(pnl, pnlPercent)}
+            {maskAmount(formatPnl(pnl, pnlPercent), showAmount)}
           </StatusPill>
         )
       },
@@ -162,6 +165,7 @@ export function ShareMobileCard({
   share,
   onEdit,
   onDelete,
+  showAmount = true,
 }: { share: ShareHolding } & ShareRowActions) {
   const { avgValue, currentValue, pnl, pnlPercent } = getShareTotals(share)
   return (
@@ -177,20 +181,20 @@ export function ShareMobileCard({
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <StatusPill
-            tone={pnl >= 0 ? "success" : "danger"}
+            tone={showAmount ? (pnl >= 0 ? "success" : "danger") : "neutral"}
             className="font-display tabular-nums"
           >
-            {formatPnl(pnl, pnlPercent)}
+            {maskAmount(formatPnl(pnl, pnlPercent), showAmount)}
           </StatusPill>
           <ShareActionsMenu share={share} onEdit={onEdit} onDelete={onDelete} />
         </div>
       </div>
       <div className="flex items-end justify-between gap-3">
         <p className="font-display text-lg font-medium text-foreground tabular-nums">
-          {CURRENCY_FORMATTER.format(currentValue)}
+          {maskAmount(CURRENCY_FORMATTER.format(currentValue), showAmount)}
         </p>
         <p className="text-xs text-muted-foreground tabular-nums">
-          Avg {CURRENCY_FORMATTER.format(avgValue)}
+          Avg {maskAmount(CURRENCY_FORMATTER.format(avgValue), showAmount)}
         </p>
       </div>
     </div>

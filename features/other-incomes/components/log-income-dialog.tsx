@@ -1,20 +1,12 @@
 "use client"
 
 import { useEffect } from "react"
-import { useForm, useWatch } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { FormDatePicker } from "@/components/form-date-picker"
+import { FormDialog } from "@/components/form-dialog"
 import { Input } from "@/components/ui/input"
 import { toastFirstError } from "@/features/auth/components/auth-form-parts"
 import {
@@ -134,109 +126,87 @@ export function LogIncomeDialog({
   }
 
   return (
-    <Dialog open={Boolean(asset)} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto p-6 sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit log" : "Add log"}</DialogTitle>
-          <DialogDescription>
-            {asset ? asset.name : "Record a payout or empty period"}
-          </DialogDescription>
-        </DialogHeader>
+    <FormDialog
+      open={Boolean(asset)}
+      onOpenChange={onOpenChange}
+      title={isEditing ? "Edit log" : "Add log"}
+      description={asset ? asset.name : "Record a payout or empty period"}
+      formId="income-entry-form"
+      onSubmit={handleSubmit(onSubmit, toastFirstError)}
+      submitLabel={isEditing ? "Save changes" : "Save log"}
+      isSubmitting={isSubmitting}
+    >
+      <SipField label="Period status" required>
+        <SegmentedToggle
+          options={ENTRY_STATUS_OPTIONS}
+          value={status}
+          onChange={handleStatusChange}
+        />
+      </SipField>
 
-        <form
-          onSubmit={handleSubmit(onSubmit, toastFirstError)}
-          className="flex flex-col gap-4"
-          noValidate
-        >
-          <SipField label="Period status" required>
-            <SegmentedToggle
-              options={ENTRY_STATUS_OPTIONS}
-              value={status}
-              onChange={handleStatusChange}
-            />
-          </SipField>
-
-          <SipField id="entry-date" label="Date" required>
-            <Input
+      <SipField id="entry-date" label="Date" required>
+        <Controller
+          control={control}
+          name="date"
+          render={({ field }) => (
+            <FormDatePicker
               id="entry-date"
-              type="date"
-              className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-              {...register("date")}
+              value={field.value ?? ""}
+              onValueChange={field.onChange}
             />
-          </SipField>
-
-          {!isEmpty ? (
-            <>
-              <SipField id="entry-gross" label="Rent / amount (INR)" required>
-                <Input
-                  id="entry-gross"
-                  type="number"
-                  inputMode="decimal"
-                  min="1"
-                  step="any"
-                  placeholder="25000"
-                  className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-                  {...register("grossAmount", { valueAsNumber: true })}
-                />
-              </SipField>
-
-              {asset && asset.ownershipType === "joint" && mySharePreview > 0 ? (
-                <div className="flex items-center justify-between gap-3 rounded-2xl bg-primary-soft px-4 py-2.5 text-xs text-emerald-900 dark:text-primary">
-                  <span>Your share ({asset.mySharePercent}%)</span>
-                  <span className="font-display text-sm font-medium tabular-nums">
-                    {formatInr(mySharePreview, true)}
-                  </span>
-                </div>
-              ) : null}
-
-              {canUpdateRate ? (
-                <SwitchRow
-                  label={`Update default rent to ${formatInr(grossAmount)}`}
-                  checked={updateRecurringRate}
-                  onToggle={() =>
-                    setValue("updateRecurringRate", !updateRecurringRate)
-                  }
-                />
-              ) : null}
-            </>
-          ) : (
-            <p className="rounded-2xl bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
-              Marked as empty — no rent amount needed and received totals stay unchanged
-            </p>
           )}
+        />
+      </SipField>
 
-          <SipField id="entry-notes" label="Notes">
-            <textarea
-              id="entry-notes"
-              rows={2}
-              placeholder={isEmpty ? "Reason or maintenance notes" : "Payment reference, tenant notes"}
-              className="w-full min-w-0 resize-none rounded-2xl border-0 bg-muted/60 px-3.5 py-2.5 text-sm text-foreground outline-none transition-[color,box-shadow,background-color] duration-150 placeholder:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring/40"
-              {...register("notes")}
+      {!isEmpty ? (
+        <>
+          <SipField id="entry-gross" label="Rent / amount (INR)" required>
+            <Input
+              id="entry-gross"
+              type="number"
+              inputMode="decimal"
+              min="1"
+              step="any"
+              placeholder="25000"
+              className={cn(SIP_INPUT_CLASS, "tabular-nums")}
+              {...register("grossAmount", { valueAsNumber: true })}
             />
           </SipField>
 
-          <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-foreground text-background hover:bg-foreground/90"
-            >
-              {isSubmitting ? (
-                <Loader2Icon className="size-4 animate-spin" />
-              ) : null}
-              {isEditing ? "Save changes" : "Save log"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          {asset && asset.ownershipType === "joint" && mySharePreview > 0 ? (
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-primary-soft px-4 py-2.5 text-xs text-emerald-900 dark:text-primary">
+              <span>Your share ({asset.mySharePercent}%)</span>
+              <span className="font-display text-sm font-medium tabular-nums">
+                {formatInr(mySharePreview, true)}
+              </span>
+            </div>
+          ) : null}
+
+          {canUpdateRate ? (
+            <SwitchRow
+              label={`Update default rent to ${formatInr(grossAmount)}`}
+              checked={updateRecurringRate}
+              onToggle={() =>
+                setValue("updateRecurringRate", !updateRecurringRate)
+              }
+            />
+          ) : null}
+        </>
+      ) : (
+        <p className="rounded-2xl bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
+          Marked as empty — no rent amount needed and received totals stay unchanged
+        </p>
+      )}
+
+      <SipField id="entry-notes" label="Notes">
+        <textarea
+          id="entry-notes"
+          rows={2}
+          placeholder={isEmpty ? "Reason or maintenance notes" : "Payment reference, tenant notes"}
+          className="w-full min-w-0 resize-none rounded-2xl border-0 bg-muted/60 px-3.5 py-2.5 text-sm text-foreground outline-none transition-[color,box-shadow,background-color] duration-150 placeholder:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring/40"
+          {...register("notes")}
+        />
+      </SipField>
+    </FormDialog>
   )
 }

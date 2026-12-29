@@ -21,6 +21,7 @@ import {
   formatIsoDate,
   formatOrdinalDay,
 } from "@/lib/format"
+import { maskAmount, usePrivacyStore } from "@/lib/privacy-store"
 import { MF_SIP_FREQUENCY_LABELS } from "../schemas"
 import type { MfSipStatus, MutualFund } from "../types"
 
@@ -49,6 +50,7 @@ export function MfCard({
   onEdit,
   onDelete,
 }: MfCardProps) {
+  const showAmounts = usePrivacyStore((state) => state.showAmounts)
   const isSip = mf.investmentType === "sip"
   const statusMeta = isSip && mf.status ? MF_STATUS_META[mf.status] : null
   const avgNav = mf.totalUnits > 0 ? mf.totalInvested / mf.totalUnits : null
@@ -118,9 +120,10 @@ export function MfCard({
             {isSip ? "SIP amount" : "Invested amount"}
           </p>
           <p className="font-display text-2xl font-medium text-foreground tabular-nums">
-            {isSip
-              ? formatInr(mf.sipAmount ?? 0)
-              : formatInr(mf.totalInvested)}
+            {maskAmount(
+              isSip ? formatInr(mf.sipAmount ?? 0) : formatInr(mf.totalInvested),
+              showAmounts
+            )}
           </p>
         </div>
         <div className="text-right">
@@ -138,7 +141,7 @@ export function MfCard({
           </p>
           <p className="font-display font-medium text-foreground tabular-nums">
             {isSip
-              ? formatInr(mf.totalInvested)
+              ? maskAmount(formatInr(mf.totalInvested), showAmounts)
               : mf.investmentDate
                 ? formatIsoDate(mf.investmentDate)
                 : "—"}
@@ -147,7 +150,7 @@ export function MfCard({
         <div className="text-right">
           <p className="text-muted-foreground">Avg NAV</p>
           <p className="font-display font-medium text-foreground tabular-nums">
-            {avgNav !== null ? formatInr(avgNav, true) : "—"}
+            {avgNav !== null ? maskAmount(formatInr(avgNav, true), showAmounts) : "—"}
           </p>
         </div>
       </div>
@@ -157,7 +160,7 @@ export function MfCard({
           {isSip && mf.frequency && mf.installmentDay
             ? `${MF_SIP_FREQUENCY_LABELS[mf.frequency]} · ${formatOrdinalDay(mf.installmentDay)}`
             : mf.purchaseNav
-              ? `Entry NAV ${formatInr(mf.purchaseNav, true)}`
+              ? `Entry NAV ${maskAmount(formatInr(mf.purchaseNav, true), showAmounts)}`
               : "Tracked fund"}
         </span>
         <button

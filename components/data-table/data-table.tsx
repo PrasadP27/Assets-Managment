@@ -1,24 +1,29 @@
-"use client"
+"use client";
 
-import type { ReactNode } from "react"
-import { cn } from "@/lib/utils"
-import type { ColumnAlign, DataTableColumn } from "./types"
+import { cn } from "@/lib/utils";
+import { motion } from "motion/react";
+import type { ReactNode } from "react";
+import type { ColumnAlign, DataTableColumn } from "./types";
+
+const EASE_OUT = [0.2, 0, 0, 1] as const;
 
 const ALIGN_CLASSES: Record<ColumnAlign, string> = {
   left: "text-left",
   center: "text-center",
   right: "text-right",
-}
+};
 
 interface DataTableProps<T> {
-  rows: T[]
-  columns: DataTableColumn<T>[]
-  getRowId: (row: T) => string
-  renderMobileCard: (row: T) => ReactNode
-  isLoading?: boolean
-  loadingRows?: number
-  emptyMessage?: string
-  errorMessage?: string | null
+  rows: T[];
+  columns: DataTableColumn<T>[];
+  getRowId: (row: T) => string;
+  renderMobileCard: (row: T) => ReactNode;
+  onRowClick?: (row: T) => void;
+  getRowClassName?: (row: T) => string | undefined;
+  isLoading?: boolean;
+  loadingRows?: number;
+  emptyMessage?: string;
+  errorMessage?: string | null;
 }
 
 /** Borderless responsive table rendering a desktop grid and stacked mobile cards. */
@@ -27,6 +32,8 @@ export function DataTable<T>({
   columns,
   getRowId,
   renderMobileCard,
+  onRowClick,
+  getRowClassName,
   isLoading = false,
   loadingRows = 5,
   emptyMessage = "No records found",
@@ -34,14 +41,14 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   if (errorMessage) {
     return (
-      <div className="rounded-3xl bg-card p-10 text-center">
-        <p className="text-sm font-medium text-foreground">{errorMessage}</p>
+      <div className="bg-card rounded-3xl p-10 text-center">
+        <p className="text-foreground text-sm font-medium">{errorMessage}</p>
       </div>
-    )
+    );
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl bg-card">
+    <div className="bg-card overflow-hidden rounded-3xl">
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse">
           <thead className="bg-muted/60">
@@ -51,9 +58,9 @@ export function DataTable<T>({
                   key={column.id}
                   scope="col"
                   className={cn(
-                    "px-5 py-3.5 text-xs font-medium whitespace-nowrap text-muted-foreground",
+                    "text-muted-foreground px-4 py-3.5 text-xs font-medium whitespace-nowrap lg:px-5",
                     ALIGN_CLASSES[column.align ?? "left"],
-                    column.className
+                    column.className,
                   )}
                 >
                   {column.header}
@@ -66,7 +73,7 @@ export function DataTable<T>({
               Array.from({ length: loadingRows }).map((_, index) => (
                 <tr key={index}>
                   <td colSpan={columns.length} className="px-5 py-4">
-                    <div className="h-6 w-full rounded-xl bg-muted/60" />
+                    <div className="bg-muted/60 h-6 w-full rounded-xl" />
                   </td>
                 </tr>
               ))}
@@ -78,24 +85,36 @@ export function DataTable<T>({
               </tr>
             )}
             {!isLoading &&
-              rows.map((row) => (
-                <tr
+              rows.map((row, index) => (
+                <motion.tr
                   key={getRowId(row)}
-                  className="transition-colors duration-150 hover:bg-muted/40"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.22,
+                    delay: Math.min(index * 0.03, 0.15),
+                    ease: EASE_OUT,
+                  }}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className={cn(
+                    "hover:bg-muted/40 transition-colors duration-200",
+                    onRowClick && "cursor-pointer",
+                    getRowClassName?.(row),
+                  )}
                 >
                   {columns.map((column) => (
                     <td
                       key={column.id}
                       className={cn(
-                        "px-5 py-4 text-sm align-middle text-foreground",
+                        "text-foreground px-4 py-4 align-middle text-sm lg:px-5",
                         ALIGN_CLASSES[column.align ?? "left"],
-                        column.className
+                        column.className,
                       )}
                     >
                       {column.cell(row)}
                     </td>
                   ))}
-                </tr>
+                </motion.tr>
               ))}
           </tbody>
         </table>
@@ -104,21 +123,33 @@ export function DataTable<T>({
       <div className="flex flex-col gap-3 p-3 md:hidden">
         {isLoading &&
           Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="h-28 rounded-2xl bg-muted/60" />
+            <div key={index} className="bg-muted/60 h-28 rounded-2xl" />
           ))}
         {!isLoading && rows.length === 0 && (
           <p className="subtext py-8 text-center">{emptyMessage}</p>
         )}
         {!isLoading &&
-          rows.map((row) => (
-            <div
+          rows.map((row, index) => (
+            <motion.div
               key={getRowId(row)}
-              className="rounded-2xl bg-background/60 p-4"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.22,
+                delay: Math.min(index * 0.03, 0.15),
+                ease: EASE_OUT,
+              }}
+              onClick={onRowClick ? () => onRowClick(row) : undefined}
+              className={cn(
+                "bg-background/60 hover:bg-background/80 rounded-2xl p-4 transition-colors duration-200",
+                onRowClick && "cursor-pointer",
+                getRowClassName?.(row),
+              )}
             >
               {renderMobileCard(row)}
-            </div>
+            </motion.div>
           ))}
       </div>
     </div>
-  )
+  );
 }

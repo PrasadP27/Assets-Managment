@@ -1,6 +1,8 @@
 "use client"
 
-import type { UseFormRegister } from "react-hook-form"
+import { Controller, type Control, type UseFormRegister } from "react-hook-form"
+import { FormDatePicker } from "@/components/form-date-picker"
+import { FormSelect } from "@/components/form-select"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import {
@@ -14,7 +16,6 @@ import {
 import type { MfInvestmentType, MfPlanType } from "../types"
 import {
   SIP_INPUT_CLASS,
-  SIP_SELECT_CLASS,
   SegmentedToggle,
   SipField,
 } from "./sip-form-ui"
@@ -79,8 +80,10 @@ export function MfCommonFields({
 /** Renders SIP schedule fields when investment type is `sip`. */
 export function MfSipFields({
   register,
+  control,
 }: {
   register: UseFormRegister<MutualFundFormInput>
+  control: Control<MutualFundFormInput>
 }) {
   return (
     <section className="flex flex-col gap-3">
@@ -99,35 +102,47 @@ export function MfSipFields({
           />
         </SipField>
         <SipField id="mf-sip-freq" label="Frequency" required>
-          <select
-            id="mf-sip-freq"
-            className={SIP_SELECT_CLASS}
-            {...register("frequency")}
-          >
-            {MF_SIP_FREQUENCY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <Controller
+            control={control}
+            name="frequency"
+            render={({ field }) => (
+              <FormSelect
+                id="mf-sip-freq"
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+                options={MF_SIP_FREQUENCY_OPTIONS}
+              />
+            )}
+          />
         </SipField>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <SipField id="mf-start-date" label="Start date" required>
-          <Input
-            id="mf-start-date"
-            type="date"
-            className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-            {...register("startDate")}
+          <Controller
+            control={control}
+            name="startDate"
+            render={({ field }) => (
+              <FormDatePicker
+                id="mf-start-date"
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+              />
+            )}
           />
         </SipField>
         <SipField id="mf-end-date" label="End date (optional)">
-          <Input
-            id="mf-end-date"
-            type="date"
-            className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-            {...register("endDate")}
+          <Controller
+            control={control}
+            name="endDate"
+            render={({ field }) => (
+              <FormDatePicker
+                id="mf-end-date"
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+                placeholder="No end date"
+              />
+            )}
           />
         </SipField>
       </div>
@@ -147,17 +162,18 @@ export function MfSipFields({
           />
         </SipField>
         <SipField id="mf-status" label="Status" required>
-          <select
-            id="mf-status"
-            className={SIP_SELECT_CLASS}
-            {...register("status")}
-          >
-            {MF_STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <Controller
+            control={control}
+            name="status"
+            render={({ field }) => (
+              <FormSelect
+                id="mf-status"
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+                options={MF_STATUS_OPTIONS}
+              />
+            )}
+          />
         </SipField>
       </div>
     </section>
@@ -167,9 +183,11 @@ export function MfSipFields({
 /** Renders Lump Sum fields with auto-calculated editable units. */
 export function MfLumpSumFields({
   register,
+  control,
   onUnitsManualChange,
 }: {
   register: UseFormRegister<MutualFundFormInput>
+  control: Control<MutualFundFormInput>
   onUnitsManualChange: () => void
 }) {
   return (
@@ -189,11 +207,16 @@ export function MfLumpSumFields({
           />
         </SipField>
         <SipField id="mf-ls-date" label="Investment date" required>
-          <Input
-            id="mf-ls-date"
-            type="date"
-            className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-            {...register("investmentDate")}
+          <Controller
+            control={control}
+            name="investmentDate"
+            render={({ field }) => (
+              <FormDatePicker
+                id="mf-ls-date"
+                value={field.value ?? ""}
+                onValueChange={field.onChange}
+              />
+            )}
           />
         </SipField>
       </div>
@@ -234,11 +257,13 @@ export function MfLumpSumFields({
 /** Renders the optional initial transaction toggle and fields when adding a fund. */
 export function MfInitialTxFields({
   register,
+  control,
   enabled,
   onToggle,
   onUnitsManualChange,
 }: {
   register: UseFormRegister<MutualFundFormInput>
+  control: Control<MutualFundFormInput>
   enabled: boolean
   onToggle: (next: boolean) => void
   onUnitsManualChange: () => void
@@ -269,24 +294,30 @@ export function MfInitialTxFields({
         <div className="flex flex-col gap-3 rounded-2xl bg-muted/40 p-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <SipField id="mf-tx-type" label="Transaction type" required>
-              <select
-                id="mf-tx-type"
-                className={SIP_SELECT_CLASS}
-                {...register("txType")}
-              >
-                {MF_TX_TYPE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              <Controller
+                control={control}
+                name="txType"
+                render={({ field }) => (
+                  <FormSelect
+                    id="mf-tx-type"
+                    value={field.value ?? ""}
+                    onValueChange={field.onChange}
+                    options={MF_TX_TYPE_OPTIONS}
+                  />
+                )}
+              />
             </SipField>
             <SipField id="mf-tx-date" label="Transaction date" required>
-              <Input
-                id="mf-tx-date"
-                type="date"
-                className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-                {...register("txDate")}
+              <Controller
+                control={control}
+                name="txDate"
+                render={({ field }) => (
+                  <FormDatePicker
+                    id="mf-tx-date"
+                    value={field.value ?? ""}
+                    onValueChange={field.onChange}
+                  />
+                )}
               />
             </SipField>
           </div>

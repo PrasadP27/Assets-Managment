@@ -4,10 +4,10 @@ import {
   ChevronDownIcon,
   LandmarkIcon,
   PlusIcon,
-  RefreshCwIcon,
   SearchIcon,
   TrendingUpIcon,
 } from "lucide-react"
+import { RefreshButton } from "@/components/refresh-button"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -99,19 +99,11 @@ export function SipsToolbar({
       </div>
 
       <div className="flex items-center justify-end gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-lg"
-          aria-label="Refresh investments"
+        <RefreshButton
           onClick={onRefresh}
-          className="size-11 rounded-2xl bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          <RefreshCwIcon
-            className={cn("size-4", isRefreshing && "animate-spin")}
-            strokeWidth={1.75}
-          />
-        </Button>
+          isRefreshing={isRefreshing}
+          ariaLabel="Refresh investments"
+        />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

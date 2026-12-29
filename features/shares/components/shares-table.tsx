@@ -2,18 +2,24 @@
 
 import { useCallback, useMemo, useState } from "react"
 import { DataTable } from "@/components/data-table/data-table"
-import { DataTableToolbar } from "@/components/data-table/data-table-toolbar"
+import {
+  DataTableToolbar,
+  TablePagination,
+} from "@/components/data-table/data-table-toolbar"
+import { ExportDialog } from "@/components/export-dialog"
 import type {
   FilterChip,
   FilterOption,
   SortOption,
 } from "@/components/data-table/types"
 import { useAuthStore } from "@/features/auth/store"
+import type { ExcelColumn } from "@/lib/export-excel"
+import { usePrivacyStore } from "@/lib/privacy-store"
 import { useCachedQuery, useRevalidate } from "@/lib/query/hooks"
 import { createShareColumns, ShareMobileCard } from "../columns"
 import { fetchShares } from "../service"
 import type { ShareHolding, SharePnlFilter } from "../types"
-import { filterAndSortShares } from "../utils"
+import { filterAndSortShares, getShareTotals } from "../utils"
 import { DeleteShareDialog } from "./delete-share-dialog"
 import { ShareFormDialog } from "./share-form-dialog"
 
@@ -28,6 +34,20 @@ const SORT_OPTIONS: SortOption[] = [
   { value: "pnl_desc", label: "Highest profit" },
   { value: "pnl_asc", label: "Highest loss" },
 ]
+const SHARE_EXPORT_COLUMNS: ExcelColumn<ShareHolding>[] = [
+  { header: "Scrip Name", key: "scriptName", width: 24, value: (s) => s.scriptName },
+  { header: "Exchange", key: "exchange", width: 12, value: (s) => s.exchange },
+  { header: "Broker", key: "brokerName", width: 18, value: (s) => s.brokerName },
+  { header: "Qty", key: "qty", width: 10, numFmt: "#,##0", value: (s) => s.qty },
+  { header: "Avg Price (INR)", key: "avgPrice", width: 16, numFmt: "#,##0.00", value: (s) => Number(getShareTotals(s).avgPrice.toFixed(2)) },
+  { header: "Avg Value (INR)", key: "avgValue", width: 18, numFmt: "#,##0.00", value: (s) => Number(getShareTotals(s).avgValue.toFixed(2)) },
+  { header: "Current Price (INR)", key: "currentPrice", width: 18, numFmt: "#,##0.00", value: (s) => Number(getShareTotals(s).effectiveCurrentPrice.toFixed(2)) },
+  { header: "Current Value (INR)", key: "currentValue", width: 18, numFmt: "#,##0.00", value: (s) => Number(getShareTotals(s).currentValue.toFixed(2)) },
+  { header: "P&L (INR)", key: "pnl", width: 16, numFmt: "#,##0.00", value: (s) => Number(getShareTotals(s).pnl.toFixed(2)) },
+  { header: "P&L (%)", key: "pnlPercent", width: 12, numFmt: "0.00", value: (s) => Number(getShareTotals(s).pnlPercent.toFixed(2)) },
+]
+
+const getShareDate = (share: ShareHolding) => share.purchaseDate
 
 /** Shares table backed by Firestore and TanStack Query caching. */
 export function SharesTable() {
@@ -41,10 +61,12 @@ export function SharesTable() {
     { enabled: Boolean(uid) }
   )
 
+  const showAmount = usePrivacyStore((state) => state.showAmounts)
   const [search, setSearch] = useState("")
   const [filters, setFilters] = useState<SharePnlFilter[]>([])
   const [sort, setSort] = useState("default")
   const [page, setPage] = useState(1)
+  const [isExportOpen, setIsExportOpen] = useState(false)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingShare, setEditingShare] = useState<ShareHolding | null>(null)
   const [deletingShare, setDeletingShare] = useState<ShareHolding | null>(null)
@@ -74,8 +96,12 @@ export function SharesTable() {
 
   const columns = useMemo(
     () =>
-      createShareColumns({ onEdit: handleEdit, onDelete: setDeletingShare }),
-    [handleEdit]
+      createShareColumns({
+        onEdit: handleEdit,
+        onDelete: setDeletingShare,
+        showAmount,
+      }),
+    [handleEdit, showAmount]
   )
 
   const visibleRows = useMemo(
@@ -118,7 +144,7 @@ export function SharesTable() {
       : "No shares match your filters"
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <DataTableToolbar
         search={search}
         onSearchChange={(value) => {
@@ -137,6 +163,7 @@ export function SharesTable() {
         activeChips={activeChips}
         onClearFilters={() => {
           setFilters([])
+          setSort("default")
           setPage(1)
         }}
         page={safePage}
@@ -144,6 +171,7 @@ export function SharesTable() {
         onPageChange={setPage}
         onRefresh={handleSaved}
         isRefreshing={isFetching && !isLoading}
+        onExport={() => setIsExportOpen(true)}
         primaryActionLabel="Add share"
         onPrimaryAction={handleAdd}
       />
@@ -157,12 +185,27 @@ export function SharesTable() {
             share={share}
             onEdit={handleEdit}
             onDelete={setDeletingShare}
+            showAmount={showAmount}
           />
         )}
         isLoading={isLoading}
         emptyMessage={emptyMessage}
         errorMessage={isError ? "Could not load shares. Please try again" : null}
       />
+
+      <div className="flex items-center justify-between gap-3 md:hidden">
+        <p className="text-muted-foreground text-sm whitespace-nowrap">
+          <span className="text-foreground font-medium tabular-nums">
+            {visibleRows.length}
+          </span>{" "}
+          {visibleRows.length === 1 ? "scrip" : "scrips"}
+        </p>
+        <TablePagination
+          page={safePage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
+      </div>
 
       <ShareFormDialog
         open={isFormOpen}
@@ -171,6 +214,19 @@ export function SharesTable() {
         share={editingShare}
         existingShares={data}
         onSaved={handleSaved}
+      />
+
+      <ExportDialog
+        open={isExportOpen}
+        onOpenChange={setIsExportOpen}
+        title="Export shares"
+        dateFieldLabel="purchase date"
+        rows={visibleRows}
+        columns={SHARE_EXPORT_COLUMNS}
+        sheetName="Shares"
+        fileNamePrefix="shares"
+        getDate={getShareDate}
+        itemLabel={["scrip", "scrips"]}
       />
 
       <DeleteShareDialog

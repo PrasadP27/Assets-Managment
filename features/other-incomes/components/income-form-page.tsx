@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { ArrowLeftIcon, Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
+import { MemberSelect } from "@/components/member-select"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { toastFirstError } from "@/features/auth/components/auth-form-parts"
@@ -364,12 +365,35 @@ export function IncomeFormPage({ assetId }: { assetId?: string }) {
                       label="Joint holder"
                       required
                     >
-                      <Input
-                        id={`holder-name-${index}`}
-                        placeholder="Holder name"
-                        className={SIP_INPUT_CLASS}
-                        {...register(`jointHolders.${index}.name`)}
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <Input
+                          id={`holder-name-${index}`}
+                          placeholder="Holder name"
+                          className={SIP_INPUT_CLASS}
+                          {...register(`jointHolders.${index}.name`, {
+                            onChange: () => {
+                              setValue(`jointHolders.${index}.memberId`, null, {
+                                shouldDirty: true,
+                              })
+                            },
+                          })}
+                        />
+                        <MemberSelect
+                          uid={uid}
+                          compact
+                          memberId={jointHolders[index]?.memberId ?? null}
+                          fallbackName={jointHolders[index]?.name ?? ""}
+                          placeholder="Pick saved member"
+                          onChange={({ memberId, memberName }) => {
+                            setValue(`jointHolders.${index}.memberId`, memberId, {
+                              shouldDirty: true,
+                            })
+                            setValue(`jointHolders.${index}.name`, memberName, {
+                              shouldDirty: true,
+                            })
+                          }}
+                        />
+                      </div>
                     </SipField>
                     <SipField id={`holder-pct-${index}`} label="%" required>
                       <Input
@@ -403,7 +427,7 @@ export function IncomeFormPage({ assetId }: { assetId?: string }) {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => append({ name: "", sharePercent: 0 })}
+                    onClick={() => append({ memberId: null, name: "", sharePercent: 0 })}
                     className="self-start rounded-xl"
                   >
                     <PlusIcon className="size-3.5" strokeWidth={2} />

@@ -3,18 +3,9 @@
 import { useEffect, useMemo } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
 
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { FormDialog, FormSectionDivider } from "@/components/form-dialog"
 import { toastFirstError } from "@/features/auth/components/auth-form-parts"
 import { shareSchema, type ShareFormInput } from "../schemas"
 import { createShare, mergeIntoExistingShare, updateShare } from "../service"
@@ -161,59 +152,37 @@ export function ShareFormDialog({
       : "Add share"
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto p-6 sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit share" : "Add share"}</DialogTitle>
-          <DialogDescription>
-            {isEditing
-              ? "Update details for this stock holding"
-              : "Pick an existing stock to add quantity and recalculate average price"}
-          </DialogDescription>
-        </DialogHeader>
-
-        <form
-          onSubmit={handleSubmit(onSubmit, toastFirstError)}
-          className="flex flex-col gap-5"
-          noValidate
-        >
-          <ShareBasicFields
-            register={register}
-            exchange={exchange}
-            onExchangeChange={handleExchangeChange}
-            suggestions={suggestions}
-            hasExistingStocks={!isEditing && existingShares.length > 0}
-            onSelectSuggestion={handleSelectSuggestion}
-          />
-          <SharePurchaseFields
-            register={register}
-            totalInvestment={totalInvestment}
-            mergePreview={mergePreview}
-          />
-          <ShareAdditionalFields register={register} />
-
-          <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-foreground text-background hover:bg-foreground/90"
-            >
-              {isSubmitting ? (
-                <Loader2Icon className="size-4 animate-spin" />
-              ) : null}
-              {submitLabel}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={isEditing ? "Edit share" : "Add share"}
+      description={
+        isEditing
+          ? "Update details for this stock holding"
+          : "Pick an existing stock to add quantity and recalculate average price"
+      }
+      formId="share-form"
+      onSubmit={handleSubmit(onSubmit, toastFirstError)}
+      submitLabel={submitLabel}
+      isSubmitting={isSubmitting}
+    >
+      <ShareBasicFields
+        register={register}
+        exchange={exchange}
+        onExchangeChange={handleExchangeChange}
+        suggestions={suggestions}
+        hasExistingStocks={!isEditing && existingShares.length > 0}
+        onSelectSuggestion={handleSelectSuggestion}
+      />
+      <FormSectionDivider />
+      <SharePurchaseFields
+        register={register}
+        control={control}
+        totalInvestment={totalInvestment}
+        mergePreview={mergePreview}
+      />
+      <FormSectionDivider />
+      <ShareAdditionalFields register={register} control={control} />
+    </FormDialog>
   )
 }
