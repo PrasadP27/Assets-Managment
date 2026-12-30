@@ -42,10 +42,12 @@ interface ToolbarProps {
   onRefresh?: () => void;
   isRefreshing?: boolean;
   extraActions?: ReactNode;
+  leftSlot?: ReactNode;
   onExport?: () => void;
   isExporting?: boolean;
   primaryActionLabel?: string;
   onPrimaryAction?: () => void;
+  primaryActionSlot?: ReactNode;
 }
 
 /** Reusable count and prev/next pagination control shared between desktop toolbar and mobile footer. */
@@ -109,10 +111,12 @@ export function DataTableToolbar({
   onRefresh,
   isRefreshing = false,
   extraActions,
+  leftSlot,
   onExport,
   isExporting = false,
   primaryActionLabel,
   onPrimaryAction,
+  primaryActionSlot,
 }: ToolbarProps) {
   const currentSort = sortOptions?.find((opt) => opt.value === sortValue);
   const activeFilterCount =
@@ -136,18 +140,19 @@ export function DataTableToolbar({
           className="h-10 rounded-xl px-3 md:h-11 md:rounded-2xl md:px-4"
         />
       )}
-      {primaryActionLabel && onPrimaryAction && (
-        <button
-          type="button"
-          onClick={onPrimaryAction}
-          className="bg-foreground font-display text-background flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-medium whitespace-nowrap transition-[background-color,transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:opacity-90 active:scale-[0.97] md:h-11 md:gap-2 md:rounded-2xl md:px-4"
-        >
-          <PlusIcon className="size-4 shrink-0" strokeWidth={2} />
-          <span className="translate-y-[0.06em] leading-none">
-            {primaryActionLabel}
-          </span>
-        </button>
-      )}
+      {primaryActionSlot ??
+        (primaryActionLabel && onPrimaryAction && (
+          <button
+            type="button"
+            onClick={onPrimaryAction}
+            className="bg-foreground font-display text-background flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-sm font-medium whitespace-nowrap transition-[background-color,transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:opacity-90 active:scale-[0.97] md:h-11 md:gap-2 md:rounded-2xl md:px-4"
+          >
+            <PlusIcon className="size-4 shrink-0" strokeWidth={2} />
+            <span className="translate-y-[0.06em] leading-none">
+              {primaryActionLabel}
+            </span>
+          </button>
+        ))}
     </>
   );
 
@@ -188,8 +193,14 @@ export function DataTableToolbar({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 md:gap-3">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-2 md:gap-3",
+          leftSlot && "flex-wrap",
+        )}
+      >
         <div className="flex items-center gap-2">
+          {leftSlot}
           {filterOptions && filterOptions.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

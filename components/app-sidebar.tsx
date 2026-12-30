@@ -5,13 +5,13 @@ import { usePathname, useRouter } from "next/navigation"
 import { useState, type ComponentProps } from "react"
 import {
   Building2Icon,
+  ChartCandlestick,
+  ChartNoAxesCombined,
   ChevronsLeftIcon,
   ChevronsRightIcon,
   LandmarkIcon,
   LogOutIcon,
   PieChartIcon,
-  RepeatIcon,
-  TrendingUpIcon,
   type LucideIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -40,8 +40,8 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { title: "Dashboard", href: "/dashboard", icon: PieChartIcon },
   { title: "FDs", href: "/fds", icon: LandmarkIcon },
-  { title: "SIPs", href: "/sips", icon: RepeatIcon },
-  { title: "Shares", href: "/shares", icon: TrendingUpIcon },
+  { title: "SIPs", href: "/sips", icon: ChartNoAxesCombined },
+  { title: "Shares", href: "/shares", icon: ChartCandlestick },
   { title: "Other incomes", href: "/other-incomes", icon: Building2Icon },
 ]
 

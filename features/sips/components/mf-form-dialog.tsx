@@ -13,8 +13,8 @@ import { createMutualFund, updateMutualFund } from "../service"
 import type { MfInvestmentType, MfPlanType, MutualFund } from "../types"
 import { calculateUnits, toMfFormValues } from "../utils"
 import {
+  MfBankField,
   MfCommonFields,
-  MfInitialTxFields,
   MfLumpSumFields,
   MfSipFields,
 } from "./mf-form-fields"
@@ -37,7 +37,6 @@ export function MfFormDialog({
 }: MfFormDialogProps) {
   const isEditing = Boolean(mf)
   const isLsUnitsManualRef = useRef(false)
-  const isTxUnitsManualRef = useRef(false)
 
   const {
     register,
@@ -53,16 +52,14 @@ export function MfFormDialog({
 
   const planType = useWatch({ control, name: "planType" }) ?? "direct"
   const investmentType = useWatch({ control, name: "investmentType" }) ?? "sip"
-  const logInitialTx = useWatch({ control, name: "logInitialTx" }) ?? false
+  const bankId = useWatch({ control, name: "bankId" }) ?? null
+  const bankName = useWatch({ control, name: "bankName" }) ?? ""
   const lsAmount = useWatch({ control, name: "investmentAmount" })
   const lsNav = useWatch({ control, name: "purchaseNav" })
-  const txAmount = useWatch({ control, name: "txAmount" })
-  const txNav = useWatch({ control, name: "txNav" })
 
   useEffect(() => {
     if (!open) return
     isLsUnitsManualRef.current = Boolean(mf)
-    isTxUnitsManualRef.current = false
     reset(toMfFormValues(mf))
   }, [open, mf, reset])
 
@@ -75,14 +72,6 @@ export function MfFormDialog({
       setValue("unitsPurchased", units, { shouldDirty: false })
     }
   }, [open, investmentType, lsAmount, lsNav, setValue])
-
-  useEffect(() => {
-    if (!open || !logInitialTx || isTxUnitsManualRef.current) return
-    const units = calculateUnits(txAmount, txNav)
-    if (units !== null) {
-      setValue("txUnits", units, { shouldDirty: false })
-    }
-  }, [open, logInitialTx, txAmount, txNav, setValue])
 
   const handlePlanTypeChange = (value: MfPlanType) => {
     setValue("planType", value, { shouldDirty: true })
@@ -98,7 +87,6 @@ export function MfFormDialog({
       setValue("unitsPurchased", null)
       setValue("frequency", "monthly")
       setValue("startDate", today)
-      setValue("installmentDay", 5)
       setValue("status", "active")
     } else {
       isLsUnitsManualRef.current = false
@@ -109,21 +97,6 @@ export function MfFormDialog({
       setValue("installmentDay", null)
       setValue("status", null)
       setValue("investmentDate", today)
-    }
-  }
-
-  const handleInitialTxToggle = (enabled: boolean) => {
-    setValue("logInitialTx", enabled)
-    if (enabled) {
-      isTxUnitsManualRef.current = false
-      setValue("txType", "purchase")
-      setValue("txDate", getTodayIsoDate())
-    } else {
-      setValue("txAmount", undefined)
-      setValue("txNav", undefined)
-      setValue("txUnits", undefined)
-      setValue("txReference", "")
-      setValue("txNotes", "")
     }
   }
 
@@ -155,7 +128,7 @@ export function MfFormDialog({
       description={
         isEditing
           ? "Update fund details and schedule"
-          : "Track a SIP or lump sum mutual fund with optional transaction logging"
+          : "Track a SIP or lump sum mutual fund"
       }
       formId="mf-form"
       onSubmit={handleSubmit(onSubmit, toastFirstError)}
@@ -184,20 +157,17 @@ export function MfFormDialog({
         />
       )}
 
-      {!isEditing ? (
-        <>
-          <FormSectionDivider />
-          <MfInitialTxFields
-            register={register}
-            control={control}
-            enabled={logInitialTx}
-            onToggle={handleInitialTxToggle}
-            onUnitsManualChange={() => {
-              isTxUnitsManualRef.current = true
-            }}
-          />
-        </>
-      ) : null}
+      <FormSectionDivider />
+
+      <MfBankField
+        uid={uid}
+        bankId={bankId}
+        bankName={bankName}
+        onChange={({ bankId: nextId, bankName: nextName }) => {
+          setValue("bankId", nextId, { shouldDirty: true })
+          setValue("bankName", nextName, { shouldDirty: true })
+        }}
+      />
     </FormDialog>
   )
 }

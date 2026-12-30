@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedControl } from "@/components/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -44,6 +45,11 @@ import { toast } from "sonner";
 
 type ExportMode = "fy" | "range";
 
+export interface ExportScopeOption {
+  value: string;
+  label: string;
+}
+
 export interface ExportDialogProps<T> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -55,6 +61,10 @@ export interface ExportDialogProps<T> {
   fileNamePrefix: string;
   getDate: (row: T) => string;
   itemLabel: [singular: string, plural: string];
+  scopeLabel?: string;
+  scopeOptions?: ExportScopeOption[];
+  scopeValue?: string;
+  onScopeChange?: (value: string) => void;
 }
 
 const MODE_OPTIONS: { value: ExportMode; label: string }[] = [
@@ -82,6 +92,10 @@ export function ExportDialog<T>({
   fileNamePrefix,
   getDate,
   itemLabel,
+  scopeLabel = "Include",
+  scopeOptions,
+  scopeValue,
+  onScopeChange,
 }: ExportDialogProps<T>) {
   const fyOptions = useMemo(
     () => getFinancialYearOptions(rows.map(getDate)),
@@ -151,24 +165,30 @@ export function ExportDialog<T>({
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
-          <div className="bg-muted/60 grid grid-cols-2 gap-1 rounded-2xl p-1">
-            {MODE_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={mode === option.value}
-                onClick={() => setMode(option.value)}
-                className={cn(
-                  "h-9 rounded-xl text-sm font-medium transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.98]",
-                  mode === option.value
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+          {scopeOptions && scopeOptions.length > 0 && onScopeChange ? (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-muted-foreground text-xs font-medium">
+                {scopeLabel}
+              </span>
+              <SegmentedControl
+                ariaLabel={scopeLabel}
+                options={scopeOptions}
+                value={scopeValue ?? scopeOptions[0].value}
+                onChange={onScopeChange}
+                variant="muted"
+                size="lg"
+              />
+            </div>
+          ) : null}
+
+          <SegmentedControl
+            ariaLabel="Export date mode"
+            options={MODE_OPTIONS}
+            value={mode}
+            onChange={setMode}
+            variant="muted"
+            size="lg"
+          />
 
           <AnimatePresence mode="wait" initial={false}>
             {mode === "fy" ? (

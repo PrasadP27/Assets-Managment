@@ -2,49 +2,43 @@
 
 import {
   HistoryIcon,
+  LayersIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
+  RepeatIcon,
   Trash2Icon,
 } from "lucide-react"
 import { StatusPill } from "@/components/data-table/status-pill"
-import type { StatusTone } from "@/components/data-table/types"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  formatDecimal,
-  formatInr,
-  formatIsoDate,
-  formatOrdinalDay,
-} from "@/lib/format"
+import type { BankAccount } from "@/features/directory/types"
+import { resolveBankName } from "@/features/directory/utils"
+import { formatDecimal, formatInr, formatIsoDate } from "@/lib/format"
 import { maskAmount, usePrivacyStore } from "@/lib/privacy-store"
+import { cn } from "@/lib/utils"
 import { MF_SIP_FREQUENCY_LABELS } from "../schemas"
-import type { MfSipStatus, MutualFund } from "../types"
-
-const MF_STATUS_META: Record<
-  MfSipStatus,
-  { label: string; tone: StatusTone }
-> = {
-  active: { label: "Active", tone: "success" },
-  paused: { label: "Paused", tone: "warning" },
-  completed: { label: "Completed", tone: "neutral" },
-}
+import type { MutualFund } from "../types"
 
 interface MfCardProps {
   mf: MutualFund
+  banks?: BankAccount[]
+  onSelect: (mf: MutualFund) => void
   onLogTx: (mf: MutualFund) => void
   onViewHistory: (mf: MutualFund) => void
   onEdit: (mf: MutualFund) => void
   onDelete: (mf: MutualFund) => void
 }
 
-/** Borderless Mutual Fund card supporting both SIP and Lump Sum plans. */
+/** Clickable Mutual Fund card visually distinguishing SIP (mint) from Lump sum (violet). */
 export function MfCard({
   mf,
+  banks = [],
+  onSelect,
   onLogTx,
   onViewHistory,
   onEdit,
@@ -52,44 +46,88 @@ export function MfCard({
 }: MfCardProps) {
   const showAmounts = usePrivacyStore((state) => state.showAmounts)
   const isSip = mf.investmentType === "sip"
-  const statusMeta = isSip && mf.status ? MF_STATUS_META[mf.status] : null
-  const avgNav = mf.totalUnits > 0 ? mf.totalInvested / mf.totalUnits : null
+  const bankLabel = resolveBankName(banks, mf.bankId, mf.bankName ?? "")
+  const schemeLabel = mf.planType === "direct" ? "Direct" : "Regular"
+  const subtitle = [
+    schemeLabel,
+    isSip && mf.frequency ? MF_SIP_FREQUENCY_LABELS[mf.frequency] : null,
+    mf.folioNumber || null,
+  ]
+    .filter(Boolean)
+    .join(" · ")
+  const displayAmount = isSip
+    ? (mf.sipAmount ?? 0)
+    : (mf.investmentAmount ?? mf.totalInvested)
+  const primaryDate = isSip ? mf.startDate : mf.investmentDate
+  const dateText = primaryDate
+    ? `${formatIsoDate(primaryDate)}${isSip && mf.endDate ? ` → ${formatIsoDate(mf.endDate)}` : ""}`
+    : "No date"
 
   return (
-    <article className="flex flex-col gap-5 rounded-3xl bg-card p-5 transition-colors duration-150">
+    <article
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelect(mf)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault()
+          onSelect(mf)
+        }
+      }}
+      className="flex h-full cursor-pointer flex-col gap-5 rounded-3xl bg-card p-5 text-left transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:bg-card/85 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span
-              className="size-2 shrink-0 rounded-full bg-brand-secondary"
-              aria-hidden="true"
-            />
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "flex size-9 shrink-0 items-center justify-center rounded-xl",
+              isSip
+                ? "bg-primary-soft text-emerald-900 dark:text-primary"
+                : "bg-brand-secondary-soft text-violet-900 dark:text-brand-secondary"
+            )}
+          >
+            {isSip ? (
+              <RepeatIcon className="size-4" strokeWidth={1.75} />
+            ) : (
+              <LayersIcon className="size-4" strokeWidth={1.75} />
+            )}
+          </span>
+          <div className="min-w-0">
             <h3 className="header-text truncate text-base">{mf.fundName}</h3>
+            <p className="mt-0.5 truncate text-xs text-muted-foreground tabular-nums">
+              {subtitle}
+            </p>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-            {isSip ? "SIP" : "Lump sum"} ·{" "}
-            {mf.planType === "direct" ? "Direct" : "Regular"}
-            {mf.folioNumber ? ` · ${mf.folioNumber}` : ""}
-          </p>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
-          {statusMeta ? (
-            <StatusPill tone={statusMeta.tone}>{statusMeta.label}</StatusPill>
-          ) : (
-            <StatusPill tone="neutral">Lump sum</StatusPill>
-          )}
+          <StatusPill
+            tone={isSip ? "success" : "neutral"}
+            className={
+              isSip
+                ? undefined
+                : "bg-brand-secondary-soft text-violet-900 dark:text-brand-secondary"
+            }
+          >
+            {isSip ? "SIP" : "Lump sum"}
+          </StatusPill>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
                 aria-label={`Actions for ${mf.fundName}`}
-                className="inline-flex size-8 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                onClick={(event) => event.stopPropagation()}
+                className="inline-flex size-8 items-center justify-center rounded-xl text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <MoreHorizontalIcon className="size-4" strokeWidth={1.75} />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44 min-w-44 ring-0">
+            <DropdownMenuContent
+              align="end"
+              onClick={(event) => event.stopPropagation()}
+              className="w-44 min-w-44 ring-0"
+            >
               <DropdownMenuItem onSelect={() => onLogTx(mf)}>
                 <PlusIcon strokeWidth={1.75} />
                 Log transaction
@@ -117,60 +155,29 @@ export function MfCard({
       <div className="flex items-end justify-between gap-3">
         <div>
           <p className="text-xs text-muted-foreground">
-            {isSip ? "SIP amount" : "Invested amount"}
+            {isSip ? "SIP amount" : "Invested"}
           </p>
           <p className="font-display text-2xl font-medium text-foreground tabular-nums">
-            {maskAmount(
-              isSip ? formatInr(mf.sipAmount ?? 0) : formatInr(mf.totalInvested),
-              showAmounts
-            )}
+            {maskAmount(formatInr(displayAmount), showAmounts)}
           </p>
         </div>
         <div className="text-right">
-          <p className="text-xs text-muted-foreground">Units</p>
+          <p className="text-xs text-muted-foreground">
+            {isSip ? "Invested" : "Units"}
+          </p>
           <p className="font-display text-sm font-medium text-foreground tabular-nums">
-            {formatDecimal(mf.totalUnits, 3)}
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 rounded-2xl bg-muted/50 px-3.5 py-2.5 text-xs">
-        <div>
-          <p className="text-muted-foreground">
-            {isSip ? "Total invested" : "Purchase date"}
-          </p>
-          <p className="font-display font-medium text-foreground tabular-nums">
             {isSip
               ? maskAmount(formatInr(mf.totalInvested), showAmounts)
-              : mf.investmentDate
-                ? formatIsoDate(mf.investmentDate)
+              : mf.totalUnits > 0
+                ? formatDecimal(mf.totalUnits, 3)
                 : "—"}
           </p>
         </div>
-        <div className="text-right">
-          <p className="text-muted-foreground">Avg NAV</p>
-          <p className="font-display font-medium text-foreground tabular-nums">
-            {avgNav !== null ? maskAmount(formatInr(avgNav, true), showAmounts) : "—"}
-          </p>
-        </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 pt-1">
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {isSip && mf.frequency && mf.installmentDay
-            ? `${MF_SIP_FREQUENCY_LABELS[mf.frequency]} · ${formatOrdinalDay(mf.installmentDay)}`
-            : mf.purchaseNav
-              ? `Entry NAV ${maskAmount(formatInr(mf.purchaseNav, true), showAmounts)}`
-              : "Tracked fund"}
-        </span>
-        <button
-          type="button"
-          onClick={() => onLogTx(mf)}
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-muted/80 px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          <PlusIcon className="size-3.5" strokeWidth={2} />
-          Log tx
-        </button>
+      <div className="mt-auto flex items-center justify-between gap-3 pt-1 text-xs text-muted-foreground tabular-nums">
+        <span className="truncate">{dateText}</span>
+        <span className="truncate font-medium">{bankLabel || "No bank"}</span>
       </div>
     </article>
   )

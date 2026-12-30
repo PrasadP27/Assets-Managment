@@ -1,13 +1,40 @@
 "use client"
 
+import {
+  ChevronDownIcon,
+  LandmarkIcon,
+  PlusIcon,
+  TrendingUpIcon,
+} from "lucide-react"
 import { useCallback, useMemo, useState } from "react"
-import { toast } from "sonner"
+import {
+  DataTableToolbar,
+  TablePagination,
+} from "@/components/data-table/data-table-toolbar"
+import { ExportDialog } from "@/components/export-dialog"
+import { SegmentedControl } from "@/components/segmented-control"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { useAuthStore } from "@/features/auth/store"
 import { useBanks } from "@/features/directory/hooks"
 import { useCachedQuery, useRevalidate } from "@/lib/query/hooks"
-import { fetchMutualFunds, fetchRds, incrementRdPaid } from "../service"
-import type { MutualFund, RdRecord, SipsTab } from "../types"
-import { filterMfs, filterRds } from "../utils"
+import { fetchMutualFunds, fetchRds } from "../service"
+import type {
+  MutualFund,
+  RdRecord,
+  SipCategory,
+  SipExportScope,
+  SipItem,
+} from "../types"
+import {
+  buildSipExportColumns,
+  filterAndSortSipItems,
+  getSipStartDate,
+} from "../utils"
 import { DeleteSipDialog, type DeleteSipTarget } from "./delete-sip-dialog"
 import { MfCard } from "./mf-card"
 import { MfFormDialog } from "./mf-form-dialog"
@@ -15,9 +42,21 @@ import { MfHistoryDialog } from "./mf-history-dialog"
 import { MfTransactionDialog } from "./mf-transaction-dialog"
 import { RdCard } from "./rd-card"
 import { RdFormDialog } from "./rd-form-dialog"
-import { SipsToolbar } from "./sips-toolbar"
+import { SipDetailsDialog } from "./sip-details-dialog"
 
-/** Card-based SIPs view combining Recurring Deposits and Mutual Funds. */
+const PAGE_SIZE = 6
+const EXPORT_SCOPE_OPTIONS: { value: SipExportScope; label: string }[] = [
+  { value: "both", label: "Both" },
+  { value: "rd", label: "RD only" },
+  { value: "mf", label: "Mutual funds" },
+]
+const TAB_CATEGORIES: Record<SipExportScope, SipCategory[]> = {
+  both: [],
+  rd: ["rd"],
+  mf: ["sip", "lump_sum"],
+}
+
+/** Card-based SIPs & RDs view matching the FD toolbar, spacing, pagination, and export pattern. */
 export function SipsView() {
   const uid = useAuthStore((state) => state.user?.uid ?? "")
   const { banks } = useBanks(uid)
@@ -32,26 +71,57 @@ export function SipsView() {
     enabled: Boolean(uid),
   })
 
-  const [tab, setTab] = useState<SipsTab>("all")
   const [search, setSearch] = useState("")
+  const [tab, setTab] = useState<SipExportScope>("both")
+  const [page, setPage] = useState(1)
+  const [isExportOpen, setIsExportOpen] = useState(false)
+  const [exportScope, setExportScope] = useState<SipExportScope>("both")
+  const [selectedItem, setSelectedItem] = useState<SipItem | null>(null)
   const [isRdOpen, setIsRdOpen] = useState(false)
   const [editingRd, setEditingRd] = useState<RdRecord | null>(null)
-  const [incrementingId, setIncrementingId] = useState<string | null>(null)
   const [isMfOpen, setIsMfOpen] = useState(false)
   const [editingMf, setEditingMf] = useState<MutualFund | null>(null)
   const [txTarget, setTxTarget] = useState<MutualFund | null>(null)
   const [historyTarget, setHistoryTarget] = useState<MutualFund | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<DeleteSipTarget | null>(null)
 
-  const rdList = useMemo(() => rdQuery.data ?? [], [rdQuery.data])
-  const mfList = useMemo(() => mfQuery.data ?? [], [mfQuery.data])
-  const visibleRds = useMemo(
-    () => (tab === "mf" ? [] : filterRds(rdList, search)),
-    [tab, rdList, search]
+  const rdList = rdQuery.data ?? []
+  const mfList = mfQuery.data ?? []
+  const allItems = useMemo<SipItem[]>(
+    () => [
+      ...(mfQuery.data ?? []).map((data) => ({ kind: "mf" as const, data })),
+      ...(rdQuery.data ?? []).map((data) => ({ kind: "rd" as const, data })),
+    ],
+    [mfQuery.data, rdQuery.data]
   )
-  const visibleMfs = useMemo(
-    () => (tab === "rd" ? [] : filterMfs(mfList, search)),
-    [tab, mfList, search]
+
+  const visibleItems = useMemo(
+    () =>
+      filterAndSortSipItems(
+        allItems,
+        search,
+        TAB_CATEGORIES[tab],
+        "default",
+        banks
+      ),
+    [allItems, search, tab, banks]
+  )
+
+  const exportRows = useMemo(
+    () =>
+      exportScope === "both"
+        ? allItems
+        : allItems.filter((item) => item.kind === exportScope),
+    [allItems, exportScope]
+  )
+
+  const exportColumns = useMemo(() => buildSipExportColumns(banks), [banks])
+
+  const totalPages = Math.max(1, Math.ceil(visibleItems.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginatedItems = useMemo(
+    () => visibleItems.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [visibleItems, safePage]
   )
 
   const refreshAll = useCallback(() => {
@@ -69,20 +139,39 @@ export function SipsView() {
     [revalidate, mfKey, uid]
   )
 
-  const handleIncrementPaid = useCallback(
-    async (rd: RdRecord) => {
-      setIncrementingId(rd.id)
-      try {
-        await incrementRdPaid(uid, rd)
-        toast.success("Marked 1 instalment paid")
-        void revalidate(rdKey)
-      } catch {
-        toast.error("Could not update RD. Please try again")
-      } finally {
-        setIncrementingId(null)
-      }
-    },
-    [uid, revalidate, rdKey]
+  const segmentItems = useMemo(
+    () => [
+      {
+        value: "both",
+        label: (
+          <span className="inline-flex items-center gap-1.5">
+            <span>All</span>
+            <span className="tabular-nums opacity-75">
+              {rdList.length + mfList.length}
+            </span>
+          </span>
+        ),
+      },
+      {
+        value: "rd",
+        label: (
+          <span className="inline-flex items-center gap-1.5">
+            <span>RDs</span>
+            <span className="tabular-nums opacity-75">{rdList.length}</span>
+          </span>
+        ),
+      },
+      {
+        value: "mf",
+        label: (
+          <span className="inline-flex items-center gap-1.5">
+            <span>Mutual funds</span>
+            <span className="tabular-nums opacity-75">{mfList.length}</span>
+          </span>
+        ),
+      },
+    ],
+    [rdList.length, mfList.length]
   )
 
   const isLoading = rdQuery.isLoading || mfQuery.isLoading
@@ -90,28 +179,78 @@ export function SipsView() {
   const isRefreshing =
     (rdQuery.isFetching && !rdQuery.isLoading) ||
     (mfQuery.isFetching && !mfQuery.isLoading)
-  const hasAny = rdList.length > 0 || mfList.length > 0
-  const hasVisible = visibleRds.length > 0 || visibleMfs.length > 0
+  const countLabel = visibleItems.length === 1 ? "investment" : "investments"
+
+  const addMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-foreground px-3 font-display text-sm font-medium whitespace-nowrap text-background transition-[background-color,transform,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:opacity-90 active:scale-[0.97] md:h-11 md:gap-2 md:rounded-2xl md:px-4"
+        >
+          <PlusIcon className="size-4 shrink-0" strokeWidth={2} />
+          <span className="translate-y-[0.06em] leading-none">Add</span>
+          <ChevronDownIcon
+            className="hidden size-4 shrink-0 opacity-75 md:block"
+            strokeWidth={1.75}
+          />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48 min-w-48 ring-0">
+        <DropdownMenuItem
+          onSelect={() => {
+            setEditingRd(null)
+            setIsRdOpen(true)
+          }}
+        >
+          <LandmarkIcon strokeWidth={1.75} />
+          Recurring deposit (RD)
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => {
+            setEditingMf(null)
+            setIsMfOpen(true)
+          }}
+        >
+          <TrendingUpIcon strokeWidth={1.75} />
+          Mutual fund
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 
   return (
-    <div className="flex flex-col gap-5">
-      <SipsToolbar
-        tab={tab}
-        onTabChange={setTab}
-        rdCount={rdList.length}
-        mfCount={mfList.length}
+    <div className="flex flex-col gap-6">
+      <DataTableToolbar
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={(value) => {
+          setSearch(value)
+          setPage(1)
+        }}
+        totalCount={visibleItems.length}
+        itemLabel={countLabel}
+        leftSlot={
+          <SegmentedControl
+            ariaLabel="Filter investments"
+            options={segmentItems}
+            value={tab}
+            onChange={(value) => {
+              setTab(value as SipExportScope)
+              setPage(1)
+            }}
+            variant="card"
+            size="lg"
+            equalSlots={false}
+            fullWidth={false}
+          />
+        }
+        page={safePage}
+        totalPages={totalPages}
+        onPageChange={setPage}
         onRefresh={refreshAll}
         isRefreshing={isRefreshing}
-        onAddRd={() => {
-          setEditingRd(null)
-          setIsRdOpen(true)
-        }}
-        onAddMf={() => {
-          setEditingMf(null)
-          setIsMfOpen(true)
-        }}
+        onExport={() => setIsExportOpen(true)}
+        primaryActionSlot={addMenu}
       />
 
       {isError ? (
@@ -124,53 +263,116 @@ export function SipsView() {
 
       {!isError && isLoading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, idx) => (
-            <div key={idx} className="h-56 rounded-3xl bg-card" />
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="h-48 rounded-3xl bg-card" />
           ))}
         </div>
       ) : null}
 
-      {!isError && !isLoading && !hasVisible ? (
+      {!isError && !isLoading && visibleItems.length === 0 ? (
         <div className="rounded-3xl bg-card p-12 text-center">
           <p className="subtext">
-            {hasAny
-              ? "No investments match your search or filter"
-              : "No RDs or mutual funds yet. Use Add to start tracking"}
+            {allItems.length === 0
+              ? "No RDs or mutual funds yet. Use Add to start tracking"
+              : "No investments match your search or filters"}
           </p>
         </div>
       ) : null}
 
-      {!isError && !isLoading && hasVisible ? (
+      {!isError && !isLoading && visibleItems.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visibleMfs.map((mf) => (
-            <MfCard
-              key={mf.id}
-              mf={mf}
-              onLogTx={setTxTarget}
-              onViewHistory={setHistoryTarget}
-              onEdit={(item) => {
-                setEditingMf(item)
-                setIsMfOpen(true)
-              }}
-              onDelete={(item) => setDeleteTarget({ kind: "mf", item })}
-            />
-          ))}
-          {visibleRds.map((rd) => (
-            <RdCard
-              key={rd.id}
-              rd={rd}
-              banks={banks}
-              isIncrementing={incrementingId === rd.id}
-              onIncrementPaid={(item) => void handleIncrementPaid(item)}
-              onEdit={(item) => {
-                setEditingRd(item)
-                setIsRdOpen(true)
-              }}
-              onDelete={(item) => setDeleteTarget({ kind: "rd", item })}
-            />
-          ))}
+          {paginatedItems.map((item) =>
+            item.kind === "mf" ? (
+              <MfCard
+                key={`mf-${item.data.id}`}
+                mf={item.data}
+                banks={banks}
+                onSelect={(mf) => setSelectedItem({ kind: "mf", data: mf })}
+                onLogTx={setTxTarget}
+                onViewHistory={setHistoryTarget}
+                onEdit={(mf) => {
+                  setEditingMf(mf)
+                  setIsMfOpen(true)
+                }}
+                onDelete={(mf) => setDeleteTarget({ kind: "mf", item: mf })}
+              />
+            ) : (
+              <RdCard
+                key={`rd-${item.data.id}`}
+                rd={item.data}
+                banks={banks}
+                onSelect={(rd) => setSelectedItem({ kind: "rd", data: rd })}
+                onEdit={(rd) => {
+                  setEditingRd(rd)
+                  setIsRdOpen(true)
+                }}
+                onDelete={(rd) => setDeleteTarget({ kind: "rd", item: rd })}
+              />
+            )
+          )}
         </div>
       ) : null}
+
+      <div className="flex items-center justify-between gap-3 md:hidden">
+        <p className="text-sm whitespace-nowrap text-muted-foreground">
+          <span className="font-medium text-foreground tabular-nums">
+            {visibleItems.length}
+          </span>{" "}
+          {countLabel}
+        </p>
+        <TablePagination
+          page={safePage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
+      </div>
+
+      <SipDetailsDialog
+        item={selectedItem}
+        banks={banks}
+        onOpenChange={(open) => {
+          if (!open) setSelectedItem(null)
+        }}
+        onEditRd={(rd) => {
+          setEditingRd(rd)
+          setIsRdOpen(true)
+        }}
+        onDeleteRd={(rd) => setDeleteTarget({ kind: "rd", item: rd })}
+        onEditMf={(mf) => {
+          setEditingMf(mf)
+          setIsMfOpen(true)
+        }}
+        onDeleteMf={(mf) => setDeleteTarget({ kind: "mf", item: mf })}
+      />
+
+      <ExportDialog
+        open={isExportOpen}
+        onOpenChange={setIsExportOpen}
+        title="Export SIPs & RDs"
+        dateFieldLabel="start date"
+        rows={exportRows}
+        columns={exportColumns}
+        sheetName={
+          exportScope === "rd"
+            ? "Recurring Deposits"
+            : exportScope === "mf"
+              ? "Mutual Funds"
+              : "SIPs & RDs"
+        }
+        fileNamePrefix={
+          exportScope === "rd"
+            ? "recurring-deposits"
+            : exportScope === "mf"
+              ? "mutual-funds"
+              : "sips-and-rds"
+        }
+        getDate={getSipStartDate}
+        itemLabel={["investment", "investments"]}
+        scopeLabel="Include"
+        scopeOptions={EXPORT_SCOPE_OPTIONS}
+        scopeValue={exportScope}
+        onScopeChange={(value) => setExportScope(value as SipExportScope)}
+      />
 
       <RdFormDialog
         open={isRdOpen}

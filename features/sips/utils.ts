@@ -1,44 +1,33 @@
 import type { DefaultValues } from "react-hook-form"
+import type { BankAccount } from "@/features/directory/types"
+import { resolveBankName } from "@/features/directory/utils"
 import {
   calculateMaturityDate,
+  formatFdPeriod,
   getFdStatus,
   getTodayIsoDate,
 } from "@/features/fds/utils"
-import type {
-  MfTransactionFormInput,
-  MutualFundFormInput,
-  RdFormInput,
+import type { ExcelColumn } from "@/lib/export-excel"
+import {
+  MF_SIP_FREQUENCY_LABELS,
+  type MfTransactionFormInput,
+  type MutualFundFormInput,
+  type RdFormInput,
 } from "./schemas"
 import type {
   MfTransactionType,
   MutualFund,
-  RdFrequency,
   RdRecord,
   RdStatus,
+  SipCategory,
+  SipItem,
 } from "./types"
 
-const MONTHS_PER_RD_PERIOD: Record<RdFrequency, number> = {
-  monthly: 1,
-  quarterly: 3,
-  half_yearly: 6,
-  yearly: 12,
-}
-
-/** Calculates an RD maturity date by multiplying total instalments by its frequency period. */
-export function calculateRdMaturityDate(
-  startDate: string,
-  totalInstalments: number,
-  frequency: RdFrequency
-): string {
-  if (!Number.isInteger(totalInstalments) || totalInstalments < 1) return ""
-  const totalMonths = totalInstalments * MONTHS_PER_RD_PERIOD[frequency]
-  return calculateMaturityDate(startDate, totalMonths, "months")
-}
-
-/** Derives RD status from paid progress and maturity date. */
-export function getRdStatus(rd: Pick<RdRecord, "maturityDate" | "paidInstalments" | "totalInstalments">): RdStatus {
-  if (rd.paidInstalments >= rd.totalInstalments) return "completed"
-  return getFdStatus(rd.maturityDate)
+/** Derives RD status from its end date (falling back to legacy maturityDate). */
+export function getRdStatus(
+  rd: Pick<RdRecord, "endDate" | "maturityDate">
+): RdStatus {
+  return getFdStatus(rd.endDate ?? rd.maturityDate ?? "")
 }
 
 /** Computes mutual fund units rounded to 4 decimals from amount and NAV. */
@@ -92,11 +81,10 @@ export function toRdFormValues(rd?: RdRecord | null): DefaultValues<RdFormInput>
       bankName: rd.bankName,
       depositAmount: rd.depositAmount,
       interestRate: rd.interestRate,
+      period: rd.period ?? 1,
+      periodUnit: rd.periodUnit ?? "years",
       startDate: rd.startDate,
-      maturityDate: rd.maturityDate,
-      frequency: rd.frequency,
-      totalInstalments: rd.totalInstalments,
-      paidInstalments: rd.paidInstalments,
+      endDate: rd.endDate ?? rd.maturityDate ?? "",
     }
   }
 
@@ -106,11 +94,10 @@ export function toRdFormValues(rd?: RdRecord | null): DefaultValues<RdFormInput>
     bankName: "",
     depositAmount: undefined,
     interestRate: undefined,
+    period: 1,
+    periodUnit: "years",
     startDate,
-    maturityDate: calculateRdMaturityDate(startDate, 36, "monthly"),
-    frequency: "monthly",
-    totalInstalments: 36,
-    paidInstalments: 0,
+    endDate: calculateMaturityDate(startDate, 1, "years"),
   }
 }
 
@@ -121,11 +108,10 @@ export function buildRdPayload(input: RdFormInput) {
     bankName: input.bankName.trim(),
     depositAmount: input.depositAmount,
     interestRate: input.interestRate,
+    period: input.period,
+    periodUnit: input.periodUnit,
     startDate: input.startDate,
-    maturityDate: input.maturityDate,
-    frequency: input.frequency,
-    totalInstalments: input.totalInstalments,
-    paidInstalments: input.paidInstalments,
+    endDate: input.endDate,
   }
 }
 
@@ -140,11 +126,13 @@ export function toMfFormValues(
       planType: mf.planType,
       folioNumber: mf.folioNumber,
       investmentType: mf.investmentType,
+      bankId: mf.bankId ?? null,
+      bankName: mf.bankName ?? "",
       sipAmount: mf.sipAmount ?? undefined,
       frequency: mf.frequency ?? "monthly",
       startDate: mf.startDate ?? today,
       endDate: mf.endDate ?? "",
-      installmentDay: mf.installmentDay ?? 5,
+      installmentDay: mf.installmentDay ?? null,
       status: mf.status ?? "active",
       investmentAmount: mf.investmentAmount ?? undefined,
       investmentDate: mf.investmentDate ?? today,
@@ -159,11 +147,13 @@ export function toMfFormValues(
     planType: "direct",
     folioNumber: "",
     investmentType: "sip",
+    bankId: null,
+    bankName: "",
     sipAmount: undefined,
     frequency: "monthly",
     startDate: today,
     endDate: "",
-    installmentDay: 5,
+    installmentDay: null,
     status: "active",
     investmentAmount: undefined,
     investmentDate: today,
@@ -247,12 +237,16 @@ export function buildMfPayload(
     planType: input.planType,
     folioNumber: input.folioNumber.trim(),
     investmentType: input.investmentType,
+    bankId: input.bankId ?? null,
+    bankName: (input.bankName ?? "").trim(),
     sipAmount: isSip ? (input.sipAmount ?? null) : null,
     frequency: isSip ? (input.frequency ?? null) : null,
     startDate: isSip ? (input.startDate ?? null) : null,
     endDate: isSip && input.endDate ? input.endDate : null,
-    installmentDay: isSip ? (input.installmentDay ?? null) : null,
-    status: isSip ? (input.status ?? null) : null,
+    installmentDay: isSip
+      ? (input.installmentDay ?? existing?.installmentDay ?? null)
+      : null,
+    status: isSip ? (input.status ?? existing?.status ?? "active") : null,
     investmentAmount: isSip ? null : (input.investmentAmount ?? null),
     investmentDate: isSip ? null : (input.investmentDate ?? null),
     purchaseNav: isSip ? null : (input.purchaseNav ?? null),
@@ -275,20 +269,190 @@ export function toTxFormValues(): DefaultValues<MfTransactionFormInput> {
   }
 }
 
-/** Filters RDs by search query matching bank name. */
-export function filterRds(rows: RdRecord[], search: string): RdRecord[] {
-  const query = search.trim().toLowerCase()
-  if (!query) return rows
-  return rows.filter((rd) => rd.bankName.toLowerCase().includes(query))
+/** Returns the unified category key (`rd`, `sip`, or `lump_sum`) for a SIP item. */
+export function getSipCategory(item: SipItem): SipCategory {
+  if (item.kind === "rd") return "rd"
+  return item.data.investmentType === "sip" ? "sip" : "lump_sum"
 }
 
-/** Filters Mutual Funds by search query matching fund name or folio number. */
-export function filterMfs(rows: MutualFund[], search: string): MutualFund[] {
+/** Returns the primary numeric amount for sorting and export. */
+export function getSipAmount(item: SipItem): number {
+  if (item.kind === "rd") return item.data.depositAmount
+  return item.data.investmentType === "sip"
+    ? (item.data.sipAmount ?? 0)
+    : (item.data.investmentAmount ?? item.data.totalInvested)
+}
+
+/** Returns the ISO start/investment date used for sorting and export filtering. */
+export function getSipStartDate(item: SipItem): string {
+  if (item.kind === "rd") return item.data.startDate
+  return item.data.investmentType === "sip"
+    ? (item.data.startDate ?? "")
+    : (item.data.investmentDate ?? "")
+}
+
+/** Resolves the primary display name for an RD or Mutual Fund item. */
+export function getSipTitle(item: SipItem, banks: BankAccount[]): string {
+  if (item.kind === "rd") {
+    return (
+      resolveBankName(banks, item.data.bankId, item.data.bankName) ||
+      "Recurring Deposit"
+    )
+  }
+  return item.data.fundName
+}
+
+/** Applies search, category filter, and sort order across combined RD and MF items. */
+export function filterAndSortSipItems(
+  items: SipItem[],
+  search: string,
+  categories: SipCategory[],
+  sort: string,
+  banks: BankAccount[]
+): SipItem[] {
   const query = search.trim().toLowerCase()
-  if (!query) return rows
-  return rows.filter(
-    (mf) =>
+  const filtered = items.filter((item) => {
+    const matchesCat =
+      categories.length === 0 || categories.includes(getSipCategory(item))
+    if (!matchesCat) return false
+    if (!query) return true
+    if (item.kind === "rd") {
+      return getSipTitle(item, banks).toLowerCase().includes(query)
+    }
+    const mf = item.data
+    const bankLabel = resolveBankName(banks, mf.bankId, mf.bankName ?? "")
+    return (
       mf.fundName.toLowerCase().includes(query) ||
-      mf.folioNumber.toLowerCase().includes(query)
-  )
+      mf.folioNumber.toLowerCase().includes(query) ||
+      bankLabel.toLowerCase().includes(query)
+    )
+  })
+
+  if (sort === "amount_desc") {
+    return [...filtered].sort((a, b) => getSipAmount(b) - getSipAmount(a))
+  }
+  if (sort === "start_desc") {
+    return [...filtered].sort((a, b) =>
+      getSipStartDate(b).localeCompare(getSipStartDate(a))
+    )
+  }
+  if (sort === "name_asc") {
+    return [...filtered].sort((a, b) =>
+      getSipTitle(a, banks).localeCompare(getSipTitle(b, banks))
+    )
+  }
+  return filtered
+}
+
+/** Builds Excel column definitions covering RD, SIP, and Lump sum items. */
+export function buildSipExportColumns(
+  banks: BankAccount[]
+): ExcelColumn<SipItem>[] {
+  return [
+    {
+      header: "Type",
+      key: "type",
+      width: 14,
+      value: (item) => {
+        const cat = getSipCategory(item)
+        if (cat === "rd") return "RD"
+        return cat === "sip" ? "MF - SIP" : "MF - Lump sum"
+      },
+    },
+    {
+      header: "Name",
+      key: "name",
+      width: 26,
+      value: (item) => getSipTitle(item, banks),
+    },
+    {
+      header: "Scheme type",
+      key: "schemeType",
+      width: 14,
+      value: (item) =>
+        item.kind === "mf"
+          ? item.data.planType === "direct"
+            ? "Direct"
+            : "Regular"
+          : "",
+    },
+    {
+      header: "Folio number",
+      key: "folio",
+      width: 18,
+      value: (item) => (item.kind === "mf" ? item.data.folioNumber : ""),
+    },
+    {
+      header: "Amount (INR)",
+      key: "amount",
+      width: 16,
+      numFmt: "#,##0",
+      value: (item) => getSipAmount(item),
+    },
+    {
+      header: "Rate (%)",
+      key: "rate",
+      width: 12,
+      numFmt: "0.00",
+      value: (item) => (item.kind === "rd" ? item.data.interestRate : ""),
+    },
+    {
+      header: "Period / Frequency",
+      key: "cadence",
+      width: 18,
+      value: (item) => {
+        if (item.kind === "rd") {
+          return item.data.period && item.data.periodUnit
+            ? formatFdPeriod({
+                tenure: item.data.period,
+                tenureUnit: item.data.periodUnit,
+              })
+            : ""
+        }
+        return item.data.investmentType === "sip" && item.data.frequency
+          ? MF_SIP_FREQUENCY_LABELS[item.data.frequency]
+          : ""
+      },
+    },
+    {
+      header: "Start date",
+      key: "startDate",
+      width: 14,
+      value: (item) => getSipStartDate(item),
+    },
+    {
+      header: "End date",
+      key: "endDate",
+      width: 14,
+      value: (item) =>
+        item.kind === "rd"
+          ? (item.data.endDate ?? item.data.maturityDate ?? "")
+          : (item.data.endDate ?? ""),
+    },
+    {
+      header: "Bank",
+      key: "bank",
+      width: 20,
+      value: (item) =>
+        resolveBankName(
+          banks,
+          item.data.bankId,
+          item.data.bankName ?? ""
+        ),
+    },
+    {
+      header: "Status",
+      key: "status",
+      width: 12,
+      value: (item) => {
+        if (item.kind === "rd") {
+          const s = getRdStatus(item.data)
+          return s === "maturing" ? "Maturing" : s === "matured" ? "Matured" : "Active"
+        }
+        return item.data.status
+          ? item.data.status.charAt(0).toUpperCase() + item.data.status.slice(1)
+          : ""
+      },
+    },
+  ]
 }

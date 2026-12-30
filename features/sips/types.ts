@@ -1,7 +1,14 @@
-export type SipsTab = "all" | "rd" | "mf"
+import type { TenureUnit } from "@/features/fds/types"
+
+export type SipCategory = "rd" | "sip" | "lump_sum"
+export type SipExportScope = "both" | "rd" | "mf"
+
+export type SipItem =
+  | { kind: "rd"; data: RdRecord }
+  | { kind: "mf"; data: MutualFund }
 
 export type RdFrequency = "monthly" | "quarterly" | "half_yearly" | "yearly"
-export type RdStatus = "active" | "maturing" | "matured" | "completed"
+export type RdStatus = "active" | "maturing" | "matured"
 
 export interface RdRecord {
   id: string
@@ -9,11 +16,15 @@ export interface RdRecord {
   bankName: string
   depositAmount: number
   interestRate: number
+  period?: number
+  periodUnit?: TenureUnit
   startDate: string
-  maturityDate: string
-  frequency: RdFrequency
-  totalInstalments: number
-  paidInstalments: number
+  endDate?: string
+  /** Legacy fields kept optional for existing Firestore RD records. */
+  maturityDate?: string
+  frequency?: RdFrequency
+  totalInstalments?: number
+  paidInstalments?: number
   createdAt?: unknown
   updatedAt?: unknown
 }
@@ -33,6 +44,8 @@ export interface MutualFund {
   planType: MfPlanType
   folioNumber: string
   investmentType: MfInvestmentType
+  bankId?: string | null
+  bankName?: string
   sipAmount: number | null
   frequency: MfSipFrequency | null
   startDate: string | null

@@ -83,18 +83,6 @@ export async function updateRd(
   })
 }
 
-/** Increments an RD's `paidInstalments` count by 1 up to `totalInstalments`. */
-export async function incrementRdPaid(
-  uid: string,
-  rd: RdRecord
-): Promise<void> {
-  if (rd.paidInstalments >= rd.totalInstalments) return
-  await updateDoc(doc(getFirebaseDb(), "users", uid, "rds", rd.id), {
-    paidInstalments: rd.paidInstalments + 1,
-    updatedAt: serverTimestamp(),
-  })
-}
-
 /** Deletes an RD document under `users/{uid}/rds/{rdId}`. */
 export async function deleteRd(uid: string, rdId: string): Promise<void> {
   await deleteDoc(doc(getFirebaseDb(), "users", uid, "rds", rdId))

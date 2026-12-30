@@ -4,6 +4,7 @@ import { BankSelect } from "@/components/bank-select";
 import { FormDatePicker } from "@/components/form-date-picker";
 import { FormSelect } from "@/components/form-select";
 import { MemberMultiSelect, MemberSelect } from "@/components/member-select";
+import { SegmentedControl } from "@/components/segmented-control";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
@@ -101,27 +102,14 @@ export function FdBasicFields({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="FD type" required>
-          <div className="bg-muted/60 grid h-11 grid-cols-2 gap-1 rounded-2xl p-1">
-            {FD_TYPE_OPTIONS.map((option) => {
-              const active = fdType === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onFdTypeChange(option.value)}
-                  className={cn(
-                    "focus-visible:outline-primary rounded-xl text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2",
-                    active
-                      ? "bg-foreground text-background"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            ariaLabel="FD type"
+            options={FD_TYPE_OPTIONS}
+            value={fdType}
+            onChange={onFdTypeChange}
+            variant="muted"
+            size="lg"
+          />
         </Field>
 
         <Field id="fd-holder" label="FD holder" required>

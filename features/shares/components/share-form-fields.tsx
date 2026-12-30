@@ -5,6 +5,7 @@ import { ChevronDownIcon } from "lucide-react"
 import { Controller, type Control, type UseFormRegister } from "react-hook-form"
 import { FormDatePicker } from "@/components/form-date-picker"
 import { FormSelect } from "@/components/form-select"
+import { SegmentedControl } from "@/components/segmented-control"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import {
@@ -190,27 +191,14 @@ export function ShareBasicFields({
           />
         </Field>
         <Field label="Exchange" required>
-          <div className="grid h-11 grid-cols-2 gap-1 rounded-2xl bg-muted/60 p-1">
-            {EXCHANGE_OPTIONS.map((option) => {
-              const active = exchange === option.value
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onExchangeChange(option.value)}
-                  className={cn(
-                    "rounded-xl text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-                    active
-                      ? "bg-foreground text-background"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {option.label}
-                </button>
-              )
-            })}
-          </div>
+          <SegmentedControl
+            ariaLabel="Exchange"
+            options={EXCHANGE_OPTIONS}
+            value={exchange}
+            onChange={onExchangeChange}
+            variant="muted"
+            size="lg"
+          />
         </Field>
       </div>
     </section>

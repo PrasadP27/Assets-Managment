@@ -5,24 +5,9 @@ import type {
   MfSipFrequency,
   MfSipStatus,
   MfTransactionType,
-  RdFrequency,
 } from "./types"
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/
-
-export const RD_FREQUENCY_OPTIONS: { value: RdFrequency; label: string }[] = [
-  { value: "monthly", label: "Monthly" },
-  { value: "quarterly", label: "Quarterly" },
-  { value: "half_yearly", label: "Half-yearly" },
-  { value: "yearly", label: "Yearly" },
-]
-
-export const RD_FREQUENCY_LABELS: Record<RdFrequency, string> = {
-  monthly: "Monthly",
-  quarterly: "Quarterly",
-  half_yearly: "Half-yearly",
-  yearly: "Yearly",
-}
 
 export const MF_PLAN_OPTIONS: { value: MfPlanType; label: string }[] = [
   { value: "direct", label: "Direct" },
@@ -78,47 +63,32 @@ export const rdSchema = z
     bankName: z
       .string()
       .trim()
-      .min(2, "Enter a bank name (at least 2 characters)")
       .max(100, "Bank name must be 100 characters or fewer"),
     depositAmount: z
-      .number({ error: "Enter a valid deposit amount" })
-      .finite("Enter a valid deposit amount")
-      .positive("Deposit amount must be greater than 0")
-      .max(100_000_000, "Deposit amount is too large"),
+      .number({ error: "Enter a valid amount" })
+      .finite("Enter a valid amount")
+      .positive("Amount must be greater than 0")
+      .max(100_000_000, "Amount is too large"),
     interestRate: z
       .number({ error: "Enter a valid interest rate" })
       .finite("Enter a valid interest rate")
       .positive("Interest rate must be greater than 0")
       .max(50, "Interest rate must be 50% or lower"),
+    period: z
+      .number({ error: "Enter a valid period" })
+      .int("Period must be a whole number")
+      .min(1, "Period must be at least 1")
+      .max(36500, "Period is too large"),
+    periodUnit: z.enum(["days", "months", "years"]),
     startDate: z.string().regex(ISO_DATE_REGEX, "Select a valid start date"),
-    maturityDate: z
-      .string()
-      .regex(ISO_DATE_REGEX, "Select a valid maturity date"),
-    frequency: z.enum(["monthly", "quarterly", "half_yearly", "yearly"]),
-    totalInstalments: z
-      .number({ error: "Enter total instalments" })
-      .int("Total instalments must be a whole number")
-      .min(1, "Total instalments must be at least 1")
-      .max(600, "Total instalments must be 600 or fewer"),
-    paidInstalments: z
-      .number({ error: "Enter paid instalments" })
-      .int("Paid instalments must be a whole number")
-      .min(0, "Paid instalments cannot be negative")
-      .max(600, "Paid instalments must be 600 or fewer"),
+    endDate: z.string().regex(ISO_DATE_REGEX, "Select a valid end date"),
   })
   .superRefine((data, ctx) => {
-    if (data.maturityDate < data.startDate) {
+    if (data.endDate < data.startDate) {
       ctx.addIssue({
         code: "custom",
-        path: ["maturityDate"],
-        message: "Maturity date cannot be before start date",
-      })
-    }
-    if (data.paidInstalments > data.totalInstalments) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["paidInstalments"],
-        message: "Paid instalments cannot exceed total instalments",
+        path: ["endDate"],
+        message: "End date cannot be before start date",
       })
     }
   })
@@ -170,6 +140,12 @@ export const mutualFundSchema = z
       .trim()
       .max(60, "Folio number must be 60 characters or fewer"),
     investmentType: z.enum(["sip", "lump_sum"]),
+    bankId: z.string().nullable().optional(),
+    bankName: z
+      .string()
+      .trim()
+      .max(100, "Bank name must be 100 characters or fewer")
+      .optional(),
     sipAmount: optionalPositive("SIP amount", 100_000_000),
     frequency: z
       .enum(["daily", "weekly", "monthly", "quarterly"])
@@ -238,20 +214,6 @@ export const mutualFundSchema = z
           })
         }
       }
-      if (!data.installmentDay) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["installmentDay"],
-          message: "Enter an installment day (1–31)",
-        })
-      }
-      if (!data.status) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["status"],
-          message: "Select a SIP status",
-        })
-      }
     } else {
       if (!data.investmentAmount) {
         ctx.addIssue({
@@ -265,20 +227,6 @@ export const mutualFundSchema = z
           code: "custom",
           path: ["investmentDate"],
           message: "Select a valid investment date",
-        })
-      }
-      if (!data.purchaseNav) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["purchaseNav"],
-          message: "Enter a purchase NAV",
-        })
-      }
-      if (!data.unitsPurchased) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["unitsPurchased"],
-          message: "Enter units purchased",
         })
       }
     }

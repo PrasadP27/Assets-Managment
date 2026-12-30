@@ -58,7 +58,7 @@ export function DeleteSipDialog({
 
   const label = target
     ? target.kind === "rd"
-      ? target.item.bankName
+      ? target.item.bankName || "this RD"
       : target.item.fundName
     : ""
 
