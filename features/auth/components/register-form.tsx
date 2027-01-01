@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -18,6 +17,7 @@ import { useAuthStore } from "../store";
 import {
   AuthField,
   AuthHeader,
+  AuthSubmitButton,
   PasswordRules,
   toastFirstError,
 } from "./auth-form-parts";
@@ -64,10 +64,7 @@ export function RegisterForm() {
 
   return (
     <div className="space-y-6">
-      <AuthHeader
-        title="Create account"
-        description="Set up your ledger to track shares, FDs, SIPs, and mutual funds"
-      />
+      <AuthHeader title="Create account" />
       <form
         onSubmit={handleSubmit(onSubmit, toastFirstError)}
         noValidate
@@ -78,7 +75,7 @@ export function RegisterForm() {
             id="register-name"
             type="text"
             autoComplete="name"
-            placeholder="Aarav Mehta"
+            placeholder="Bob stone"
             aria-invalid={Boolean(errors.name)}
             {...register("name")}
           />
@@ -105,13 +102,11 @@ export function RegisterForm() {
           />
           <PasswordRules checks={getPasswordChecks(passwordValue)} />
         </AuthField>
-        <Button
-          type="submit"
-          disabled={isSubmitting}
-          className="h-12 w-full rounded-2xl font-medium transition-[background-color,transform,opacity] duration-150 active:scale-[0.985]"
-        >
-          {isSubmitting ? "Creating account..." : "Create account"}
-        </Button>
+        <AuthSubmitButton
+          loading={isSubmitting}
+          label="Create account"
+          loadingLabel="Creating account"
+        />
       </form>
       <p className="text-muted-foreground text-center text-sm">
         Already have an account?{" "}

@@ -6,6 +6,7 @@ import { StatusPill } from "@/components/data-table/status-pill"
 import { RefreshButton } from "@/components/refresh-button"
 import { SegmentedControl } from "@/components/segmented-control"
 import { UserAvatar } from "@/components/private-header"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -182,7 +183,7 @@ export function ProfileView() {
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }).map((_, idx) => (
-            <div key={idx} className="h-36 rounded-3xl bg-card" />
+            <Skeleton key={idx} className="h-36 rounded-3xl bg-card" />
           ))}
         </div>
       ) : null}

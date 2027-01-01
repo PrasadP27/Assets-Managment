@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "@/features/auth/store";
 import { useCachedQuery } from "@/lib/query/hooks";
 import { ChevronLeft, PencilIcon } from "lucide-react";
@@ -49,7 +50,7 @@ export function IncomeDetailView({ assetId }: { assetId: string }) {
       </div>
 
       {assetQuery.isLoading ? (
-        <div className="bg-card h-56 rounded-3xl" />
+        <Skeleton className="bg-card h-56 rounded-3xl" />
       ) : null}
 
       {!assetQuery.isLoading && !asset ? (

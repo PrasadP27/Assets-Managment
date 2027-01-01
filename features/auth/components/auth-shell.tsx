@@ -1,6 +1,8 @@
 import { AppLogo } from "@/components/app-logo";
 import * as React from "react";
-import { PortfolioPreview } from "./portfolio-preview";
+import { AuthStage } from "./auth-stage";
+import { DotGrid } from "./dot-grid";
+import { AuthOverviewPanel } from "./portfolio-preview";
 
 /** Renders the Asset Flow icon badge and wordmark. */
 function BrandMark() {
@@ -16,31 +18,42 @@ function BrandMark() {
 export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <main className="bg-background grid min-h-dvh w-full grid-cols-1 overflow-x-clip lg:h-dvh lg:grid-cols-[2fr_3fr] lg:overflow-hidden">
-      <section className="flex flex-col justify-center px-6 py-6 sm:px-10 lg:px-12 xl:px-16">
-        <div className="mb-6 flex justify-center lg:hidden">
+      <section className="flex min-h-0 flex-col justify-center overflow-y-auto px-6 py-8 sm:px-10 lg:px-12 xl:px-16">
+        <div className="mb-8 flex justify-center lg:hidden">
           <BrandMark />
         </div>
-        <div className="mx-auto w-full max-w-sm">{children}</div>
+        <div className="mx-auto w-full max-w-sm">
+          <AuthStage>{children}</AuthStage>
+        </div>
       </section>
 
       <aside
         aria-label="Product overview"
-        className="hidden p-3 lg:flex lg:min-h-0"
+        className="hidden min-h-0 p-3 lg:flex"
       >
-        <div className="bg-card text-card-foreground flex w-full flex-col justify-between gap-6 rounded-[32px] p-8 xl:gap-8 xl:p-10">
-          <BrandMark />
-
-          <div className="space-y-4">
-            <h2 className="header-text max-w-lg text-3xl leading-[1.15] xl:text-4xl">
-              Track every holding in one ledger
-            </h2>
-            <p className="subtext max-w-md">
-              Monitor shares, fixed deposits, SIPs, and mutual funds with a
-              single view of allocation and returns.
-            </p>
+        <div className="bg-card text-card-foreground relative flex min-h-0 w-full flex-col gap-6 overflow-hidden rounded-[28px] p-8 xl:p-10">
+          <DotGrid
+            className="opacity-45 dark:opacity-55"
+            shape="circle"
+            dotSize={4}
+            gap={18}
+            proximity={140}
+            strength={0.55}
+            bounce={0.2}
+            tension={0.25}
+            returnDuration={0.6}
+            shockRadius={320}
+            shockStrength={2.5}
+            swell={0.4}
+            stretch={0.2}
+            glow={0.25}
+            fade={0}
+            intro={true}
+          />
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-6">
+            <BrandMark />
+            <AuthOverviewPanel />
           </div>
-
-          <PortfolioPreview />
         </div>
       </aside>
     </main>

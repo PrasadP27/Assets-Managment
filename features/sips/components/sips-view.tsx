@@ -14,6 +14,7 @@ import {
 import type { FilterOption } from "@/components/data-table/types"
 import { ExportDialog } from "@/components/export-dialog"
 import { SegmentedControl } from "@/components/segmented-control"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -282,7 +283,7 @@ export function SipsView() {
       {!isError && isLoading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="h-44 rounded-3xl bg-card" />
+            <Skeleton key={idx} className="h-44 rounded-3xl bg-card" />
           ))}
         </div>
       ) : null}

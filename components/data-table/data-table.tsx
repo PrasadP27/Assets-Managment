@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
@@ -73,7 +74,7 @@ export function DataTable<T>({
               Array.from({ length: loadingRows }).map((_, index) => (
                 <tr key={index}>
                   <td colSpan={columns.length} className="px-5 py-4">
-                    <div className="bg-muted/60 h-6 w-full rounded-xl" />
+                    <Skeleton className="bg-muted/60 h-6 w-full rounded-xl" />
                   </td>
                 </tr>
               ))}
@@ -123,7 +124,7 @@ export function DataTable<T>({
       <div className="flex flex-col gap-3 p-3 md:hidden">
         {isLoading &&
           Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="bg-muted/60 h-28 rounded-2xl" />
+            <Skeleton key={index} className="bg-muted/60 h-28 rounded-2xl" />
           ))}
         {!isLoading && rows.length === 0 && (
           <p className="subtext py-8 text-center">{emptyMessage}</p>

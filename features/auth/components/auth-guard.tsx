@@ -1,22 +1,9 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { AppLoader } from "@/components/app-loader";
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useAuthStore } from "../store";
-
-/** Renders a centered loading placeholder while auth state resolves. */
-function GuardSkeleton() {
-  return (
-    <div className="flex min-h-dvh w-full items-center justify-center p-6">
-      <div className="w-full max-w-sm space-y-3">
-        <Skeleton className="h-6 w-32 rounded-lg" />
-        <Skeleton className="h-12 w-full rounded-2xl" />
-        <Skeleton className="h-12 w-full rounded-2xl" />
-      </div>
-    </div>
-  );
-}
 
 /** Reads auth state and router instance for route guard components. */
 function useAuthState() {
@@ -35,7 +22,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     if (!loading && !user) router.replace("/login");
   }, [loading, user, router]);
 
-  return loading || !user ? <GuardSkeleton /> : <>{children}</>;
+  return loading || !user ? <AppLoader /> : <>{children}</>;
 }
 
 /** Blocks signed-in users from public auth routes and redirects them to `/dashboard`. */
@@ -48,7 +35,7 @@ export function RedirectIfAuthed({ children }: { children: ReactNode }) {
   }, [loading, user, isSubmittingAuth, router]);
 
   return loading || (user && !isSubmittingAuth) ? (
-    <GuardSkeleton />
+    <AppLoader />
   ) : (
     <>{children}</>
   );
@@ -62,5 +49,5 @@ export function HomeRedirect() {
     if (!loading) router.replace(user ? "/dashboard" : "/login");
   }, [loading, user, router]);
 
-  return <GuardSkeleton />;
+  return <AppLoader />;
 }

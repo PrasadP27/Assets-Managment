@@ -1,96 +1,189 @@
 "use client";
 
-import { motion } from "motion/react";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  type TargetAndTransition,
+} from "motion/react";
+import { usePathname } from "next/navigation";
+import { AUTH_EASE } from "./auth-stage";
 
-const SAMPLE_ALLOCATION = [
-  {
-    label: "Shares",
-    amount: "₹7,36,000",
-    share: "40%",
-    dotClass: "bg-chart-3",
-  },
-  {
-    label: "Mutual funds",
-    amount: "₹5,15,200",
-    share: "28%",
-    dotClass: "bg-chart-2",
-  },
-  { label: "SIPs", amount: "₹3,31,200", share: "18%", dotClass: "bg-chart-1" },
-  {
-    label: "Fixed deposits",
-    amount: "₹2,57,600",
-    share: "14%",
-    dotClass: "bg-chart-4",
-  },
-] as const;
+type AuthMode = "login" | "register" | "forgot";
 
-const EASE = [0.2, 0, 0, 1] as const;
+const MORPH_TRANSITION = { duration: 0.55, ease: AUTH_EASE };
+const COPY_TRANSITION = { duration: 0.26, ease: AUTH_EASE };
+const CENTER_ORIGIN = {
+  transformBox: "fill-box",
+  transformOrigin: "center",
+} as const;
 
-/** Static illustrative portfolio allocation card shown in the auth overview panel. */
-export function PortfolioPreview() {
+const OVERVIEW_COPY: Record<AuthMode, { title: string; body: string }> = {
+  login: {
+    title: "Track every holding in one ledger",
+    body: "Monitor shares, fixed deposits, SIPs, and mutual funds with one view of allocation and returns",
+  },
+  register: {
+    title: "Start one ledger for every asset",
+    body: "Organize shares, mutual funds, SIPs, fixed deposits, and income in one place",
+  },
+  forgot: {
+    title: "Get back into your ledger",
+    body: "Reset your password and return to your portfolio in moments",
+  },
+};
+
+const POSES: Record<AuthMode, Record<string, TargetAndTransition>> = {
+  login: {
+    mutedArc: { x: 0, y: 0, rotate: 0, scale: 1 },
+    mutedPill: { x: 0, y: 0, rotate: 0, scale: 1 },
+    qTL: { x: 0, y: 0, rotate: 0, scale: 1 },
+    qBL: { x: 0, y: 0, rotate: 0, scale: 1 },
+    qBR: { x: 0, y: 0, rotate: 0, scale: 1 },
+    leaf: { x: 0, y: 0, rotate: 0, scale: 1 },
+    violet: { x: 0, y: 0, rotate: 0, scale: 1 },
+    amber: { x: 0, y: 0, rotate: 0, scale: 1 },
+  },
+  register: {
+    mutedArc: { x: 0, y: -12, rotate: 0, scale: 1 },
+    mutedPill: { x: 8, y: 0, rotate: 0, scale: 1 },
+    qTL: { x: 0, y: 0, rotate: -90, scale: 1 },
+    qBL: { x: 0, y: 0, rotate: 90, scale: 1 },
+    qBR: { x: 0, y: 0, rotate: -90, scale: 1 },
+    leaf: { x: 0, y: 0, rotate: 90, scale: 1 },
+    violet: { x: 172, y: 172, rotate: 0, scale: 0.85 },
+    amber: { x: -172, y: -172, rotate: 0, scale: 1.2 },
+  },
+  forgot: {
+    mutedArc: { x: 0, y: -24, rotate: 0, scale: 1 },
+    mutedPill: { x: 16, y: 0, rotate: 0, scale: 1 },
+    qTL: { x: -12, y: -12, rotate: -180, scale: 1 },
+    qBL: { x: -12, y: 0, rotate: 180, scale: 1 },
+    qBR: { x: 8, y: -8, rotate: 90, scale: 1 },
+    leaf: { x: 8, y: -8, rotate: -90, scale: 1 },
+    violet: { x: -80, y: -16, rotate: 0, scale: 1.1 },
+    amber: { x: 0, y: -8, rotate: 0, scale: 0.9 },
+  },
+};
+
+/** Maps the current public auth route path to its overview panel variant. */
+function getAuthMode(pathname: string): AuthMode {
+  if (pathname.startsWith("/register")) return "register";
+  if (pathname.startsWith("/forgot-password")) return "forgot";
+  return "login";
+}
+
+/** Route-synced headline and morphing AppLogo geometric panel locked within viewport height. */
+export function AuthOverviewPanel() {
+  const mode = getAuthMode(usePathname());
+  const copy = OVERVIEW_COPY[mode];
+  const pose = POSES[mode];
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.12, ease: EASE }}
-      className="bg-muted text-foreground rounded-3xl p-6"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-muted-foreground text-xs font-medium">Net worth</p>
-          <p className="font-display mt-1 text-2xl font-semibold tracking-tight tabular-nums">
-            ₹18,40,000
-          </p>
-        </div>
-        <span className="text-muted-foreground text-xs font-medium">
-          Sample preview
-        </span>
-      </div>
-
-      <p className="text-muted-foreground mt-2 inline-flex items-center gap-1.5 text-xs font-medium">
-        <span className="bg-primary text-primary-foreground rounded-full px-2 py-0.5 tabular-nums">
-          +11.4%
-        </span>
-        <span>vs last quarter</span>
-      </p>
-
-      <motion.div
-        initial={{ scaleX: 0 }}
-        animate={{ scaleX: 1 }}
-        transition={{ duration: 0.55, delay: 0.2, ease: EASE }}
-        className="bg-background mt-5 flex h-2 w-full origin-left overflow-hidden rounded-full"
-        aria-hidden="true"
-      >
-        <div className="bg-chart-3 h-full w-[40%]" />
-        <div className="bg-chart-2 h-full w-[28%]" />
-        <div className="bg-chart-1 h-full w-[18%]" />
-        <div className="bg-chart-4 h-full w-[14%]" />
-      </motion.div>
-
-      <ul className="mt-5 space-y-1">
-        {SAMPLE_ALLOCATION.map((item) => (
-          <li
-            key={item.label}
-            className="hover:bg-card/80 -mx-2 flex items-center justify-between gap-4 rounded-xl px-2 py-2 text-sm transition-colors duration-150"
+    <MotionConfig reducedMotion="user">
+      <div className="flex min-h-0 flex-1 flex-col gap-4">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={mode}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={COPY_TRANSITION}
+            className="shrink-0 space-y-3"
           >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span
-                className={`size-2 shrink-0 rounded-full ${item.dotClass}`}
-                aria-hidden="true"
-              />
-              <span className="text-text-secondary truncate">{item.label}</span>
-            </div>
-            <div className="flex shrink-0 items-center gap-4 tabular-nums">
-              <span className="text-muted-foreground text-xs">
-                {item.share}
-              </span>
-              <span className="text-foreground min-w-22 text-right font-medium">
-                {item.amount}
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </motion.div>
+            <h2 className="header-text max-w-lg text-3xl leading-[1.15] xl:text-4xl">
+              {copy.title}
+            </h2>
+            <p className="subtext max-w-md">{copy.body}</p>
+          </motion.div>
+        </AnimatePresence>
+
+        <div
+          aria-hidden="true"
+          className="-mr-8 -mb-8 flex min-h-0 flex-1 items-end justify-end select-none xl:-mr-10 xl:-mb-10"
+        >
+          <svg
+            viewBox="0 0 448 360"
+            preserveAspectRatio="xMaxYMax meet"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-full max-h-[380px] w-auto max-w-full overflow-visible"
+          >
+            <motion.path
+              d="M0 360 V264 A96 96 0 0 1 96 360 Z"
+              fill="var(--muted)"
+              style={CENTER_ORIGIN}
+              initial={false}
+              animate={pose.mutedArc}
+              transition={MORPH_TRANSITION}
+            />
+            <motion.rect
+              x="352"
+              y="304"
+              width="96"
+              height="56"
+              rx="28"
+              fill="var(--muted)"
+              style={CENTER_ORIGIN}
+              initial={false}
+              animate={pose.mutedPill}
+              transition={MORPH_TRANSITION}
+            />
+            <motion.path
+              d="M112 248 A112 112 0 0 1 224 136 V248 Z"
+              fill="color-mix(in srgb, var(--primary) 55%, var(--neutral-900))"
+              style={CENTER_ORIGIN}
+              initial={false}
+              animate={pose.qTL}
+              transition={MORPH_TRANSITION}
+            />
+            <motion.path
+              d="M112 248 A112 112 0 0 0 224 360 V248 Z"
+              fill="color-mix(in srgb, var(--primary) 80%, var(--neutral-900))"
+              style={CENTER_ORIGIN}
+              initial={false}
+              animate={pose.qBL}
+              transition={MORPH_TRANSITION}
+            />
+            <motion.path
+              d="M336 248 A112 112 0 0 1 224 360 V248 Z"
+              fill="var(--primary)"
+              style={CENTER_ORIGIN}
+              initial={false}
+              animate={pose.qBR}
+              transition={MORPH_TRANSITION}
+            />
+            <motion.path
+              d="M408 148 A84 84 0 0 1 324 232 H240 V148 A84 84 0 0 1 408 148 Z"
+              fill="var(--comp-1)"
+              style={CENTER_ORIGIN}
+              initial={false}
+              animate={pose.leaf}
+              transition={MORPH_TRANSITION}
+            />
+            <motion.circle
+              cx="200"
+              cy="96"
+              r="24"
+              fill="var(--brand-secondary)"
+              style={CENTER_ORIGIN}
+              initial={false}
+              animate={pose.violet}
+              transition={MORPH_TRANSITION}
+            />
+            <motion.circle
+              cx="372"
+              cy="268"
+              r="20"
+              fill="var(--comp-2)"
+              style={CENTER_ORIGIN}
+              initial={false}
+              animate={pose.amber}
+              transition={MORPH_TRANSITION}
+            />
+          </svg>
+        </div>
+      </div>
+    </MotionConfig>
   );
 }

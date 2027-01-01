@@ -102,7 +102,7 @@ export async function fetchShareQuotes(
   return (await response.json()) as SharePricesResponse
 }
 
-/** Loads the static NSE/BSE equity scrip catalog from `public/data/stocks.json`. */
+/** Loads the static NSE/BSE equity script catalog from `public/data/stocks.json`. */
 export async function fetchStockCatalog(): Promise<StockCatalogEntry[]> {
   const response = await fetch("/data/stocks.json")
   if (!response.ok) {

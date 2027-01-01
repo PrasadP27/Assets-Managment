@@ -74,7 +74,7 @@ type ComboboxOption =
   | { kind: "holding"; key: string; item: ShareHolding }
   | { kind: "catalog"; key: string; entry: StockCatalogEntry };
 
-/** Searchable stock name input combining existing holdings and local NSE/BSE scrips. */
+/** Searchable stock name input combining existing holdings and local NSE/BSE scripts. */
 function StockNameCombobox({
   register,
   exchange,
@@ -319,7 +319,7 @@ function StockNameCombobox({
                 role="presentation"
                 className="text-muted-foreground px-3 pt-1 pb-1.5 text-xs font-medium"
               >
-                All scrips ({exchange})
+                All scripts ({exchange})
               </li>
               {catalogOptions.map((option, idx) =>
                 renderOption(option, holdingsOptions.length + idx),

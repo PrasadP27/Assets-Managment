@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -11,7 +10,12 @@ import { mapAuthError } from "../errors";
 import { loginSchema, type LoginInput } from "../schemas";
 import { loginWithEmail } from "../service";
 import { useAuthStore } from "../store";
-import { AuthField, AuthHeader, toastFirstError } from "./auth-form-parts";
+import {
+  AuthField,
+  AuthHeader,
+  AuthSubmitButton,
+  toastFirstError,
+} from "./auth-form-parts";
 import { PasswordInput } from "./password-input";
 
 /** Email and password sign-in form backed by React Hook Form, Zod, and Firebase Auth. */
@@ -49,10 +53,7 @@ export function LoginForm() {
 
   return (
     <div className="space-y-6">
-      <AuthHeader
-        title="Sign in"
-        description="Enter your email and password to open your portfolio"
-      />
+      <AuthHeader title="Sign in" />
       <form
         onSubmit={handleSubmit(onSubmit, toastFirstError)}
         noValidate
@@ -69,7 +70,18 @@ export function LoginForm() {
             {...register("email")}
           />
         </AuthField>
-        <AuthField id="login-password" label="Password">
+        <AuthField
+          id="login-password"
+          label="Password"
+          labelRight={
+            <Link
+              href="/forgot-password"
+              className="text-text-secondary hover:text-foreground text-xs font-medium transition-colors"
+            >
+              Forgot password?
+            </Link>
+          }
+        >
           <PasswordInput
             id="login-password"
             autoComplete="current-password"
@@ -77,22 +89,12 @@ export function LoginForm() {
             aria-invalid={Boolean(errors.password)}
             {...register("password")}
           />
-          <div className="flex justify-end pt-1">
-            <Link
-              href="/forgot-password"
-              className="text-text-secondary hover:text-foreground text-xs font-medium transition-colors"
-            >
-              Forgot password?
-            </Link>
-          </div>
         </AuthField>
-        <Button
-          type="submit"
-          disabled={isSubmitting}
-          className="h-12 w-full rounded-2xl font-medium transition-[background-color,transform,opacity] duration-150 active:scale-[0.985]"
-        >
-          {isSubmitting ? "Signing in..." : "Sign in"}
-        </Button>
+        <AuthSubmitButton
+          loading={isSubmitting}
+          label="Sign in"
+          loadingLabel="Signing in"
+        />
       </form>
       <p className="text-muted-foreground text-center text-sm">
         New to Asset Flow?{" "}

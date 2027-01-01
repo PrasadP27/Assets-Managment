@@ -2,6 +2,7 @@
 
 import { RefreshButton } from "@/components/refresh-button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "@/features/auth/store";
 import { useCachedQuery, useRevalidate } from "@/lib/query/hooks";
 import { PlusIcon, SearchIcon } from "lucide-react";
@@ -108,7 +109,7 @@ export function OtherIncomesView() {
       {!isError && isLoading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }).map((_, idx) => (
-            <div key={idx} className="bg-card h-44 rounded-3xl" />
+            <Skeleton key={idx} className="bg-card h-44 rounded-3xl" />
           ))}
         </div>
       ) : null}

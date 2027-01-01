@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, MailCheck } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -11,18 +12,34 @@ import { toast } from "sonner";
 import { mapAuthError } from "../errors";
 import { forgotPasswordSchema, type ForgotPasswordInput } from "../schemas";
 import { requestPasswordReset } from "../service";
-import { AuthField, AuthHeader, toastFirstError } from "./auth-form-parts";
+import {
+  AuthField,
+  AuthHeader,
+  AuthSubmitButton,
+  toastFirstError,
+} from "./auth-form-parts";
+import { AUTH_EASE } from "./auth-stage";
 
 const RESEND_COOLDOWN_SECONDS = 30;
+const STEP_MOTION = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -8 },
+  transition: { duration: 0.22, ease: AUTH_EASE },
+} as const;
 
 /** Link button returning the user to the sign-in page. */
 function BackToLogin() {
   return (
     <Link
       href="/login"
-      className="text-text-secondary hover:bg-muted hover:text-foreground inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-medium transition-colors"
+      className="group text-text-secondary hover:bg-card hover:text-foreground inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-medium transition-colors duration-150"
     >
-      <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden="true" />
+      <ArrowLeft
+        className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5"
+        strokeWidth={1.5}
+        aria-hidden="true"
+      />
       Back to sign in
     </Link>
   );
@@ -32,7 +49,6 @@ function BackToLogin() {
 export function ForgotPasswordForm() {
   const [submitted, setSubmitted] = useState(false);
   const [cooldown, setCooldown] = useState(0);
-
   const {
     register,
     handleSubmit,
@@ -65,63 +81,61 @@ export function ForgotPasswordForm() {
     }
   }
 
-  if (submitted) {
-    return (
-      <div className="space-y-6">
-        <div className="bg-primary-soft text-primary flex size-11 items-center justify-center rounded-2xl">
-          <MailCheck className="size-5" strokeWidth={1.5} aria-hidden="true" />
-        </div>
-        <AuthHeader
-          title="Check your email"
-          description="If an account exists for that email, a reset link has been sent."
-        />
-        <div className="space-y-3">
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={cooldown > 0 || isSubmitting}
-            onClick={() => cooldown === 0 && onSubmit(getValues())}
-            className="h-12 w-full rounded-2xl font-medium transition-[background-color,transform,opacity] duration-150 active:scale-[0.985]"
-          >
-            {cooldown > 0 ? `Resend in ${cooldown}s` : "Send another link"}
-          </Button>
-          <BackToLogin />
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-6">
-      <AuthHeader
-        title="Reset password"
-        description="Enter your account email and we will send a password reset link"
-      />
-      <form
-        onSubmit={handleSubmit(onSubmit, toastFirstError)}
-        noValidate
-        className="space-y-4"
-      >
-        <AuthField id="reset-email" label="Email">
-          <Input
-            id="reset-email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            placeholder="you@example.com"
-            aria-invalid={Boolean(errors.email)}
-            {...register("email")}
+    <AnimatePresence mode="wait" initial={false}>
+      {submitted ? (
+        <motion.div key="sent" {...STEP_MOTION} className="space-y-6">
+          <div className="bg-primary-soft text-primary flex size-11 items-center justify-center rounded-2xl">
+            <MailCheck
+              className="size-5"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+          </div>
+          <AuthHeader
+            title="Check your email"
+            description="If an account exists for that email, a reset link has been sent"
           />
-        </AuthField>
-        <Button
-          type="submit"
-          disabled={isSubmitting}
-          className="h-12 w-full rounded-2xl font-medium transition-[background-color,transform,opacity] duration-150 active:scale-[0.985]"
-        >
-          {isSubmitting ? "Sending link..." : "Send reset link"}
-        </Button>
-      </form>
-      <BackToLogin />
-    </div>
+          <div className="space-y-3">
+            <Button
+              type="button"
+              disabled={cooldown > 0 || isSubmitting}
+              onClick={() => cooldown === 0 && onSubmit(getValues())}
+              className="bg-card text-foreground hover:bg-muted w-full tabular-nums"
+            >
+              {cooldown > 0 ? `Resend in ${cooldown}s` : "Send another link"}
+            </Button>
+            <BackToLogin />
+          </div>
+        </motion.div>
+      ) : (
+        <motion.div key="form" {...STEP_MOTION} className="space-y-6">
+          <AuthHeader title="Reset password" />
+          <form
+            onSubmit={handleSubmit(onSubmit, toastFirstError)}
+            noValidate
+            className="space-y-4"
+          >
+            <AuthField id="reset-email" label="Email">
+              <Input
+                id="reset-email"
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                placeholder="you@example.com"
+                aria-invalid={Boolean(errors.email)}
+                {...register("email")}
+              />
+            </AuthField>
+            <AuthSubmitButton
+              loading={isSubmitting}
+              label="Send reset link"
+              loadingLabel="Sending link"
+            />
+          </form>
+          <BackToLogin />
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

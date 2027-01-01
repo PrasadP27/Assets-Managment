@@ -38,7 +38,7 @@ function readIndianApiConfig(): { apiKey: string; baseUrl: string } {
   return { apiKey, baseUrl }
 }
 
-/** Fetches a single scrip price from IndianAPI without falling back across exchanges. */
+/** Fetches a single script price from IndianAPI without falling back across exchanges. */
 async function fetchSingleQuote(
   request: StockQuoteRequest,
   config: { apiKey: string; baseUrl: string }

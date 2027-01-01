@@ -55,7 +55,7 @@ const SORT_OPTIONS: SortOption[] = [
 ];
 const SHARE_EXPORT_COLUMNS: ExcelColumn<ShareHolding>[] = [
   {
-    header: "Scrip Name",
+    header: "Script Name",
     key: "scriptName",
     width: 24,
     value: (s) => s.scriptName,
@@ -339,7 +339,7 @@ export function SharesTable() {
           setPage(1);
         }}
         totalCount={visibleRows.length}
-        itemLabel={visibleRows.length === 1 ? "scrip" : "scrips"}
+        itemLabel={visibleRows.length === 1 ? "script" : "scripts"}
         countMeta={updatedLabel}
         sortOptions={SORT_OPTIONS}
         sortValue={sort}
@@ -388,7 +388,7 @@ export function SharesTable() {
           <span className="text-foreground font-medium tabular-nums">
             {visibleRows.length}
           </span>{" "}
-          {visibleRows.length === 1 ? "scrip" : "scrips"}
+          {visibleRows.length === 1 ? "script" : "scripts"}
           {updatedLabel ? (
             <span className="tabular-nums"> · {updatedLabel}</span>
           ) : null}
@@ -419,7 +419,7 @@ export function SharesTable() {
         sheetName="Shares"
         fileNamePrefix="shares"
         getDate={getShareDate}
-        itemLabel={["scrip", "scrips"]}
+        itemLabel={["script", "scripts"]}
       />
 
       <DeleteShareDialog

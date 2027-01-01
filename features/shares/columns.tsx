@@ -123,7 +123,7 @@ export function createShareColumns({
   return [
     {
       id: "scriptName",
-      header: "Scrip name",
+      header: "Script name",
       cell: (share) => (
         <div className="flex flex-col">
           <span className="font-medium text-foreground">{share.scriptName}</span>
