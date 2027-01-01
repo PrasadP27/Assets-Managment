@@ -19,6 +19,7 @@ import { maskAmount, usePrivacyStore } from "@/lib/privacy-store"
 import { cn } from "@/lib/utils"
 import { MF_SIP_FREQUENCY_LABELS } from "../schemas"
 import type { MutualFund } from "../types"
+import { isSipItemActive } from "../utils"
 
 interface MfCardProps {
   mf: MutualFund
@@ -38,21 +39,13 @@ export function MfCard({
 }: MfCardProps) {
   const showAmounts = usePrivacyStore((state) => state.showAmounts)
   const isSip = mf.investmentType === "sip"
+  const isActive = isSipItemActive({ kind: "mf", data: mf })
   const bankLabel = resolveBankName(banks, mf.bankId, mf.bankName ?? "")
   const schemeLabel = mf.planType === "direct" ? "Direct" : "Regular"
   const displayAmount = isSip
     ? (mf.sipAmount ?? 0)
     : (mf.investmentAmount ?? mf.totalInvested)
   const primaryDate = isSip ? mf.startDate : mf.investmentDate
-  const dateText = primaryDate
-    ? `${formatIsoDate(primaryDate)}${isSip && mf.endDate ? ` → ${formatIsoDate(mf.endDate)}` : ""}`
-    : null
-  const metaParts = [
-    schemeLabel,
-    isSip && mf.frequency ? MF_SIP_FREQUENCY_LABELS[mf.frequency] : null,
-    dateText,
-    bankLabel || null,
-  ].filter(Boolean)
 
   return (
     <article
@@ -67,9 +60,10 @@ export function MfCard({
       }}
       className={cn(
         "flex h-full cursor-pointer flex-col justify-between gap-6 rounded-3xl p-6 text-left transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        !isActive && "opacity-75",
         isSip
-          ? "bg-[color-mix(in_srgb,var(--card)_84%,var(--comp-1))] hover:bg-[color-mix(in_srgb,var(--card)_78%,var(--comp-1))] dark:bg-[color-mix(in_srgb,var(--card)_78%,var(--comp-1))] dark:hover:bg-[color-mix(in_srgb,var(--card)_72%,var(--comp-1))]"
-          : "bg-[color-mix(in_srgb,var(--card)_84%,var(--brand-secondary))] hover:bg-[color-mix(in_srgb,var(--card)_78%,var(--brand-secondary))] dark:bg-[color-mix(in_srgb,var(--card)_78%,var(--brand-secondary))] dark:hover:bg-[color-mix(in_srgb,var(--card)_72%,var(--brand-secondary))]"
+          ? "bg-[color-mix(in_srgb,white_78%,var(--comp-1))] hover:bg-[color-mix(in_srgb,white_72%,var(--comp-1))] dark:bg-[color-mix(in_srgb,var(--card)_78%,var(--comp-1))] dark:hover:bg-[color-mix(in_srgb,var(--card)_72%,var(--comp-1))]"
+          : "bg-[color-mix(in_srgb,white_80%,var(--brand-secondary))] hover:bg-[color-mix(in_srgb,white_74%,var(--brand-secondary))] dark:bg-[color-mix(in_srgb,var(--card)_78%,var(--brand-secondary))] dark:hover:bg-[color-mix(in_srgb,var(--card)_72%,var(--brand-secondary))]"
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -77,7 +71,7 @@ export function MfCard({
           {mf.fundName}
         </h3>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="-mt-2 -mr-2 flex shrink-0 items-center gap-1.5">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
@@ -110,7 +104,7 @@ export function MfCard({
 
           <span
             aria-hidden="true"
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-card/90 text-foreground transition-colors duration-200 hover:bg-card"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-neutral-900 shadow-xs transition-colors duration-200 hover:bg-neutral-50 dark:hover:bg-white/90"
           >
             <ArrowUpRightIcon className="size-4" strokeWidth={1.75} />
           </span>
@@ -124,17 +118,37 @@ export function MfCard({
           </p>
           <span
             className={cn(
-              "inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap text-neutral-900 dark:text-white",
-              isSip ? "bg-comp-1" : "bg-brand-secondary"
+              "inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap text-white",
+              isSip
+                ? "bg-[#1951F4] dark:bg-comp-1"
+                : "bg-[#5E2AE8] dark:bg-brand-secondary"
             )}
           >
             {isSip ? "SIP" : "Lump sum"}
           </span>
         </div>
 
-        <p className="truncate text-sm text-foreground/70 tabular-nums">
-          {metaParts.join(" · ")}
-        </p>
+        <div className="flex flex-col gap-1 text-xs tabular-nums">
+          <div className="flex items-center justify-between gap-3">
+            <span className="truncate font-medium text-foreground/80">
+              {isSip && mf.frequency
+                ? `${schemeLabel} · ${MF_SIP_FREQUENCY_LABELS[mf.frequency]}`
+                : schemeLabel}
+            </span>
+            <span className="shrink-0 truncate text-foreground/65">
+              {!isActive ? "Not active" : bankLabel}
+            </span>
+          </div>
+          {primaryDate ? (
+            <span className="truncate text-foreground/65">
+              {isSip
+                ? mf.endDate
+                  ? `${formatIsoDate(primaryDate)} – ${formatIsoDate(mf.endDate)}`
+                  : `Started ${formatIsoDate(primaryDate)}`
+                : `Invested ${formatIsoDate(primaryDate)}`}
+            </span>
+          ) : null}
+        </div>
       </div>
     </article>
   )

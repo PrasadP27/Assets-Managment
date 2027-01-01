@@ -51,7 +51,7 @@ export function DataTable<T>({
     <div className="bg-card overflow-hidden rounded-3xl">
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse">
-          <thead className="bg-muted/60">
+          <thead className="bg-muted">
             <tr>
               {columns.map((column) => (
                 <th
@@ -97,7 +97,7 @@ export function DataTable<T>({
                   }}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   className={cn(
-                    "hover:bg-muted/40 transition-colors duration-200",
+                    "border-border/60 hover:bg-muted/60 border-b transition-colors duration-200 last:border-b-0",
                     onRowClick && "cursor-pointer",
                     getRowClassName?.(row),
                   )}
@@ -141,7 +141,7 @@ export function DataTable<T>({
               }}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
               className={cn(
-                "bg-background/60 hover:bg-background/80 rounded-2xl p-4 transition-colors duration-200",
+                "bg-muted/60 hover:bg-muted rounded-2xl p-4 transition-colors duration-200",
                 onRowClick && "cursor-pointer",
                 getRowClassName?.(row),
               )}

@@ -1,6 +1,7 @@
 import type { TenureUnit } from "@/features/fds/types"
 
 export type SipCategory = "rd" | "sip" | "lump_sum"
+export type SipActiveFilter = "active" | "inactive"
 export type SipExportScope = "both" | "rd" | "mf"
 
 export type SipItem =
@@ -20,6 +21,7 @@ export interface RdRecord {
   periodUnit?: TenureUnit
   startDate: string
   endDate?: string
+  isActive?: boolean
   /** Legacy fields kept optional for existing Firestore RD records. */
   maturityDate?: string
   frequency?: RdFrequency
@@ -48,6 +50,7 @@ export interface MutualFund {
   endDate: string | null
   installmentDay: number | null
   status: MfSipStatus | null
+  isActive?: boolean
   investmentAmount: number | null
   investmentDate: string | null
   purchaseNav: number | null

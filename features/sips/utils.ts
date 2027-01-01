@@ -17,9 +17,19 @@ import type {
   MutualFund,
   RdRecord,
   RdStatus,
+  SipActiveFilter,
   SipCategory,
   SipItem,
 } from "./types"
+
+/** Resolves whether an RD or Mutual Fund item is marked active (defaults to `true` for legacy docs). */
+export function isSipItemActive(item: SipItem): boolean {
+  if (item.kind === "rd") return item.data.isActive ?? true
+  return (
+    item.data.isActive ??
+    (item.data.status !== "paused" && item.data.status !== "completed")
+  )
+}
 
 /** Derives RD status from its end date (falling back to legacy maturityDate). */
 export function getRdStatus(
@@ -55,6 +65,7 @@ export function toRdFormValues(rd?: RdRecord | null): DefaultValues<RdFormInput>
       periodUnit: rd.periodUnit ?? "years",
       startDate: rd.startDate,
       endDate: rd.endDate ?? rd.maturityDate ?? "",
+      isActive: rd.isActive ?? true,
     }
   }
 
@@ -68,6 +79,7 @@ export function toRdFormValues(rd?: RdRecord | null): DefaultValues<RdFormInput>
     periodUnit: "years",
     startDate,
     endDate: calculateMaturityDate(startDate, 1, "years"),
+    isActive: true,
   }
 }
 
@@ -82,6 +94,7 @@ export function buildRdPayload(input: RdFormInput) {
     periodUnit: input.periodUnit,
     startDate: input.startDate,
     endDate: input.endDate,
+    isActive: input.isActive,
   }
 }
 
@@ -104,6 +117,8 @@ export function toMfFormValues(
       endDate: mf.endDate ?? "",
       installmentDay: mf.installmentDay ?? null,
       status: mf.status ?? "active",
+      isActive:
+        mf.isActive ?? (mf.status !== "paused" && mf.status !== "completed"),
       investmentAmount: mf.investmentAmount ?? undefined,
       investmentDate: mf.investmentDate ?? today,
       purchaseNav: mf.purchaseNav ?? undefined,
@@ -124,6 +139,7 @@ export function toMfFormValues(
     endDate: "",
     installmentDay: null,
     status: "active",
+    isActive: true,
     investmentAmount: undefined,
     investmentDate: today,
     purchaseNav: undefined,
@@ -167,7 +183,14 @@ export function buildMfPayload(
     installmentDay: isSip
       ? (input.installmentDay ?? existing?.installmentDay ?? null)
       : null,
-    status: isSip ? (input.status ?? existing?.status ?? "active") : null,
+    status: isSip
+      ? input.isActive
+        ? "active"
+        : existing?.status === "completed"
+          ? "completed"
+          : "paused"
+      : null,
+    isActive: input.isActive,
     investmentAmount: isSip ? null : (input.investmentAmount ?? null),
     investmentDate: isSip ? null : (input.investmentDate ?? null),
     purchaseNav: isSip ? null : (input.purchaseNav ?? null),
@@ -210,19 +233,26 @@ export function getSipTitle(item: SipItem, banks: BankAccount[]): string {
   return item.data.fundName
 }
 
-/** Applies search, category filter, and sort order across combined RD and MF items. */
+/** Applies search, category filter, active status filter, and sort order across combined RD and MF items. */
 export function filterAndSortSipItems(
   items: SipItem[],
   search: string,
   categories: SipCategory[],
   sort: string,
-  banks: BankAccount[]
+  banks: BankAccount[],
+  activeFilters: SipActiveFilter[] = []
 ): SipItem[] {
   const query = search.trim().toLowerCase()
   const filtered = items.filter((item) => {
     const matchesCat =
       categories.length === 0 || categories.includes(getSipCategory(item))
     if (!matchesCat) return false
+    if (activeFilters.length > 0) {
+      const state: SipActiveFilter = isSipItemActive(item)
+        ? "active"
+        : "inactive"
+      if (!activeFilters.includes(state)) return false
+    }
     if (!query) return true
     if (item.kind === "rd") {
       return getSipTitle(item, banks).toLowerCase().includes(query)
@@ -353,13 +383,14 @@ export function buildSipExportColumns(
       key: "status",
       width: 12,
       value: (item) => {
+        if (!isSipItemActive(item)) return "Inactive"
         if (item.kind === "rd") {
           const s = getRdStatus(item.data)
           return s === "maturing" ? "Maturing" : s === "matured" ? "Matured" : "Active"
         }
         return item.data.status
           ? item.data.status.charAt(0).toUpperCase() + item.data.status.slice(1)
-          : ""
+          : "Active"
       },
     },
   ]

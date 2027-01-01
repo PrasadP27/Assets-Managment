@@ -1,57 +1,57 @@
-"use client"
+"use client";
 
-import Link from "next/link"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { formatInr, formatIsoDate } from "@/lib/format";
+import { maskAmount, usePrivacyStore } from "@/lib/privacy-store";
+import { cn } from "@/lib/utils";
 import {
   ArrowUpRightIcon,
   EyeIcon,
   MoreHorizontalIcon,
   PencilIcon,
   Trash2Icon,
-} from "lucide-react"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { formatInr, formatIsoDate } from "@/lib/format"
-import { maskAmount, usePrivacyStore } from "@/lib/privacy-store"
-import { cn } from "@/lib/utils"
-import { INCOME_FREQUENCY_LABELS, INCOME_TYPE_LABELS } from "../schemas"
-import type { OtherIncomeAsset } from "../types"
-import { getIncomeStatus } from "../utils"
+} from "lucide-react";
+import Link from "next/link";
+import { INCOME_FREQUENCY_LABELS, INCOME_TYPE_LABELS } from "../schemas";
+import type { OtherIncomeAsset } from "../types";
+import { getIncomeStatus } from "../utils";
 
 interface IncomeCardProps {
-  asset: OtherIncomeAsset
-  onDelete: (asset: OtherIncomeAsset) => void
+  asset: OtherIncomeAsset;
+  onDelete: (asset: OtherIncomeAsset) => void;
 }
 
 /** Compact borderless card styled after the hero KPI layout with quick link and status pill. */
 export function IncomeCard({ asset, onDelete }: IncomeCardProps) {
-  const showAmounts = usePrivacyStore((state) => state.showAmounts)
-  const isJoint = asset.ownershipType === "joint"
-  const isRecurring = asset.incomeMode === "recurring" && asset.recurringIncome
-  const isLumpSum = asset.incomeMode === "lump_sum" && asset.lumpSumAmount
+  const showAmounts = usePrivacyStore((state) => state.showAmounts);
+  const isJoint = asset.ownershipType === "joint";
+  const isRecurring = asset.incomeMode === "recurring" && asset.recurringIncome;
+  const isLumpSum = asset.incomeMode === "lump_sum" && asset.lumpSumAmount;
   const grossExpected = isRecurring
     ? (asset.recurringIncome ?? 0)
     : isLumpSum
       ? (asset.lumpSumAmount ?? 0)
-      : 0
+      : 0;
   const headlineText =
     grossExpected > 0
       ? maskAmount(formatInr(grossExpected), showAmounts)
       : asset.depositTaken > 0
         ? maskAmount(formatInr(asset.depositTaken), showAmounts)
-        : "—"
-  const status = getIncomeStatus(asset)
+        : "—";
+  const status = getIncomeStatus(asset);
 
-  const badgeLabel = status === "on_rent" ? "On rent" : "Empty"
+  const badgeLabel = status === "on_rent" ? "On rent" : "Empty";
   const badgeClass =
     status === "on_rent"
       ? "bg-primary text-primary-foreground"
-      : "bg-muted text-muted-foreground"
+      : "bg-muted text-muted-foreground";
 
-  const hasCoOwners = isJoint && asset.jointHolders.length > 0
+  const hasCoOwners = isJoint && asset.jointHolders.length > 0;
 
   const metaParts = [
     INCOME_TYPE_LABELS[asset.type],
@@ -70,27 +70,27 @@ export function IncomeCard({ asset, onDelete }: IncomeCardProps) {
     hasCoOwners
       ? `${asset.jointHolders.length} ${asset.jointHolders.length === 1 ? "owner" : "owners"}`
       : null,
-  ].filter(Boolean)
+  ].filter(Boolean);
 
   return (
-    <article className="group relative flex h-full flex-col justify-between gap-6 rounded-3xl bg-card p-6 transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:bg-card/85">
+    <article className="group bg-card hover:bg-card/80 relative flex h-full cursor-pointer flex-col justify-between gap-6 rounded-3xl p-6 transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] active:scale-[0.985] dark:hover:bg-neutral-800/70">
       <div className="flex items-start justify-between gap-3">
         <Link
           href={`/other-incomes/${asset.id}`}
-          className="min-w-0 flex-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="focus-visible:outline-primary min-w-0 flex-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          <h3 className="header-text truncate text-lg leading-snug text-foreground">
+          <h3 className="header-text text-foreground truncate text-lg leading-snug">
             {asset.name}
           </h3>
         </Link>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="-mt-2 -mr-2 flex shrink-0 items-center gap-1.5">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
                 aria-label={`Actions for ${asset.name}`}
-                className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-primary inline-flex size-9 items-center justify-center rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <MoreHorizontalIcon className="size-4" strokeWidth={1.75} />
               </button>
@@ -121,7 +121,7 @@ export function IncomeCard({ asset, onDelete }: IncomeCardProps) {
           <Link
             href={`/other-incomes/${asset.id}`}
             aria-label={`Open ${asset.name}`}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted/80 text-foreground transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:bg-muted active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="bg-muted text-foreground hover:bg-accent focus-visible:outline-primary flex size-10 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 dark:bg-white dark:text-neutral-900 dark:hover:bg-white/90"
           >
             <ArrowUpRightIcon className="size-4" strokeWidth={1.75} />
           </Link>
@@ -130,26 +130,26 @@ export function IncomeCard({ asset, onDelete }: IncomeCardProps) {
 
       <Link
         href={`/other-incomes/${asset.id}`}
-        className="flex flex-col gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="focus-visible:outline-primary flex flex-col gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <div className="flex flex-wrap items-center gap-3">
-          <p className="font-display text-3xl leading-none font-medium tracking-[-0.02em] text-foreground tabular-nums">
+          <p className="font-display text-foreground text-3xl leading-none font-medium tracking-[-0.02em] tabular-nums">
             {headlineText}
           </p>
           <span
             className={cn(
               "inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap tabular-nums",
-              badgeClass
+              badgeClass,
             )}
           >
             {badgeLabel}
           </span>
         </div>
 
-        <p className="truncate text-sm text-muted-foreground tabular-nums">
+        <p className="text-muted-foreground truncate text-sm tabular-nums">
           {metaParts.join(" · ")}
         </p>
       </Link>
     </article>
-  )
+  );
 }

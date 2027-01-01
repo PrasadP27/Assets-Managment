@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { AppLogo } from "@/components/app-logo"
 import { cn } from "@/lib/utils"
 import { logout } from "@/features/auth/service"
 import {
@@ -44,34 +45,6 @@ const NAV_ITEMS: NavItem[] = [
   { title: "Shares", href: "/shares", icon: ChartCandlestick },
   { title: "Other incomes", href: "/other-incomes", icon: Building2Icon },
 ]
-
-/** Circular monochrome wavy emblem for Asset Flow. */
-function WaveLogo({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 40 40"
-      fill="none"
-      aria-hidden="true"
-      className={cn("size-10 shrink-0", className)}
-    >
-      <clipPath id="asset-flow-logo-clip">
-        <circle cx="20" cy="20" r="18" />
-      </clipPath>
-      <g
-        clipPath="url(#asset-flow-logo-clip)"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      >
-        <path d="M-2 9 Q10 4 20 9 T42 9" />
-        <path d="M-2 15 Q10 10 20 15 T42 15" />
-        <path d="M-2 21 Q10 16 20 21 T42 21" />
-        <path d="M-2 27 Q10 22 20 27 T42 27" />
-        <path d="M-2 33 Q10 28 20 33 T42 33" />
-      </g>
-    </svg>
-  )
-}
 
 /** Single sidebar navigation link styled as a squircle icon button when collapsed. */
 function RailNavLink({
@@ -210,7 +183,7 @@ export function AppSidebar({ className, ...props }: ComponentProps<typeof Sideba
             isCollapsed && "w-full justify-center"
           )}
         >
-          <WaveLogo className="text-foreground" />
+          <AppLogo />
           {!isCollapsed && (
             <span className="truncate font-display text-base font-medium text-foreground">
               Asset Flow

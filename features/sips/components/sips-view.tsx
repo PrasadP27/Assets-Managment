@@ -11,6 +11,7 @@ import {
   DataTableToolbar,
   TablePagination,
 } from "@/components/data-table/data-table-toolbar"
+import type { FilterOption } from "@/components/data-table/types"
 import { ExportDialog } from "@/components/export-dialog"
 import { SegmentedControl } from "@/components/segmented-control"
 import {
@@ -26,6 +27,7 @@ import { fetchMutualFunds, fetchRds } from "../service"
 import type {
   MutualFund,
   RdRecord,
+  SipActiveFilter,
   SipCategory,
   SipExportScope,
   SipItem,
@@ -53,6 +55,10 @@ const TAB_CATEGORIES: Record<SipExportScope, SipCategory[]> = {
   rd: ["rd"],
   mf: ["sip", "lump_sum"],
 }
+const ACTIVE_FILTER_OPTIONS: { value: SipActiveFilter; label: string }[] = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Not active" },
+]
 
 /** Card-based SIPs & RDs view matching the FD toolbar, spacing, pagination, and export pattern. */
 export function SipsView() {
@@ -71,6 +77,7 @@ export function SipsView() {
 
   const [search, setSearch] = useState("")
   const [tab, setTab] = useState<SipExportScope>("both")
+  const [activeFilters, setActiveFilters] = useState<SipActiveFilter[]>([])
   const [page, setPage] = useState(1)
   const [isExportOpen, setIsExportOpen] = useState(false)
   const [exportScope, setExportScope] = useState<SipExportScope>("both")
@@ -98,10 +105,27 @@ export function SipsView() {
         search,
         TAB_CATEGORIES[tab],
         "default",
-        banks
+        banks,
+        activeFilters
       ),
-    [allItems, search, tab, banks]
+    [allItems, search, tab, banks, activeFilters]
   )
+
+  const toggleActiveFilter = (value: SipActiveFilter) => {
+    setPage(1)
+    setActiveFilters((prev) =>
+      prev.includes(value)
+        ? prev.filter((item) => item !== value)
+        : [...prev, value]
+    )
+  }
+
+  const filterOptions: FilterOption[] = ACTIVE_FILTER_OPTIONS.map((opt) => ({
+    value: opt.value,
+    label: opt.label,
+    active: activeFilters.includes(opt.value),
+    onToggle: () => toggleActiveFilter(opt.value),
+  }))
 
   const exportRows = useMemo(
     () =>
@@ -218,6 +242,11 @@ export function SipsView() {
         }}
         totalCount={visibleItems.length}
         itemLabel={countLabel}
+        filterOptions={filterOptions}
+        onClearFilters={() => {
+          setActiveFilters([])
+          setPage(1)
+        }}
         leftSlot={
           <SegmentedControl
             ariaLabel="Filter investments"

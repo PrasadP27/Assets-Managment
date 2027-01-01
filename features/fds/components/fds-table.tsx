@@ -121,9 +121,11 @@ const getFdDate = (fd: FixedDeposit) => fd.investmentDate;
 /** Highlights maturing (<60 days) rows in light yellow and matured rows in light red. */
 const getFdRowClassName = (fd: FixedDeposit): string | undefined => {
   const status = getFdStatus(fd.maturityDate);
-  if (status === "matured") return "bg-tertiary/4 hover:bg-tertiary/8";
+  if (status === "matured") {
+    return "bg-tertiary/10 hover:bg-tertiary/16 dark:bg-tertiary/6 dark:hover:bg-tertiary/10";
+  }
   if (status === "maturing") {
-    return "bg-comp-2/6 hover:bg-comp-2/12 dark:bg-comp-2/4 dark:hover:bg-comp-2/8";
+    return "bg-comp-2/18 hover:bg-comp-2/28 dark:bg-comp-2/6 dark:hover:bg-comp-2/10";
   }
   return undefined;
 };

@@ -53,6 +53,7 @@ export function RdFormDialog({
 
   const bankId = useWatch({ control, name: "bankId" }) ?? null
   const bankName = useWatch({ control, name: "bankName" }) ?? ""
+  const isActive = useWatch({ control, name: "isActive" }) ?? true
   const startDate = useWatch({ control, name: "startDate" })
   const period = useWatch({ control, name: "period" })
   const periodUnit = useWatch({ control, name: "periodUnit" })
@@ -152,6 +153,29 @@ export function RdFormDialog({
               }}
               placeholder="Select bank"
             />
+          </SipField>
+          <SipField label="Status">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isActive}
+              onClick={() =>
+                setValue("isActive", !isActive, { shouldDirty: true })
+              }
+              className="flex h-11 w-full items-center justify-between rounded-2xl bg-muted/60 px-3.5 text-sm font-medium text-foreground transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <span>{isActive ? "Active" : "Not active"}</span>
+              <span
+                className={cn(
+                  "flex h-6 w-10 items-center rounded-full p-0.5 transition-colors duration-150",
+                  isActive
+                    ? "justify-end bg-primary"
+                    : "justify-start bg-neutral-400/40"
+                )}
+              >
+                <span className="size-5 rounded-full bg-card shadow-xs" />
+              </span>
+            </button>
           </SipField>
         </div>
       </section>

@@ -55,6 +55,7 @@ export function MfFormDialog({
   const investmentType = useWatch({ control, name: "investmentType" }) ?? "sip"
   const bankId = useWatch({ control, name: "bankId" }) ?? null
   const bankName = useWatch({ control, name: "bankName" }) ?? ""
+  const isActive = useWatch({ control, name: "isActive" }) ?? true
   const lsAmount = useWatch({ control, name: "investmentAmount" })
   const lsNav = useWatch({ control, name: "purchaseNav" })
 
@@ -166,10 +167,14 @@ export function MfFormDialog({
         uid={uid}
         bankId={bankId}
         bankName={bankName}
+        isActive={isActive}
         onChange={({ bankId: nextId, bankName: nextName }) => {
           setValue("bankId", nextId, { shouldDirty: true })
           setValue("bankName", nextName, { shouldDirty: true })
         }}
+        onActiveChange={(next) =>
+          setValue("isActive", next, { shouldDirty: true })
+        }
       />
     </FormDialog>
   )

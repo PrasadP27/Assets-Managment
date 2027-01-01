@@ -224,21 +224,25 @@ export function MfLumpSumFields({
   )
 }
 
-/** Renders the optional linked bank account section for a Mutual Fund. */
+/** Renders the optional linked bank account and active toggle for a Mutual Fund. */
 export function MfBankField({
   uid,
   bankId,
   bankName,
+  isActive,
   onChange,
+  onActiveChange,
 }: {
   uid: string
   bankId: string | null
   bankName: string
+  isActive: boolean
   onChange: (next: { bankId: string | null; bankName: string }) => void
+  onActiveChange: (active: boolean) => void
 }) {
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="header-text text-sm text-foreground">Bank details</h3>
+      <h3 className="header-text text-sm text-foreground">Bank &amp; status</h3>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <SipField id="mf-bank" label="Bank (optional)">
           <BankSelect
@@ -249,6 +253,27 @@ export function MfBankField({
             onChange={onChange}
             placeholder="Select bank"
           />
+        </SipField>
+        <SipField label="Status">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isActive}
+            onClick={() => onActiveChange(!isActive)}
+            className="flex h-11 w-full items-center justify-between rounded-2xl bg-muted/60 px-3.5 text-sm font-medium text-foreground transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <span>{isActive ? "Active" : "Not active"}</span>
+            <span
+              className={cn(
+                "flex h-6 w-10 items-center rounded-full p-0.5 transition-colors duration-150",
+                isActive
+                  ? "justify-end bg-primary"
+                  : "justify-start bg-neutral-400/40"
+              )}
+            >
+              <span className="size-5 rounded-full bg-card shadow-xs" />
+            </span>
+          </button>
         </SipField>
       </div>
     </section>

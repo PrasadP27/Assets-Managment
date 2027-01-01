@@ -58,7 +58,7 @@ function getAgreementProgress(startDate: string, endDate: string): number {
   )
 }
 
-/** Resolves solid hero card theme tokens keeping >=4.5:1 text contrast on every accent. */
+/** Resolves calm tinted hero card tokens keeping crisp text contrast in light and dark modes. */
 function getHeroTheme(
   status: ReturnType<typeof getIncomeStatus>,
   expectedGross: number,
@@ -66,17 +66,21 @@ function getHeroTheme(
 ) {
   if (status === "on_rent" && expectedGross > 0) {
     return {
-      card: "bg-primary text-primary-foreground",
-      chip: "bg-neutral-900/10 text-primary-foreground",
-      dot: "bg-neutral-900",
+      card: "bg-[color-mix(in_srgb,var(--card)_82%,var(--primary))] dark:bg-primary-soft text-foreground",
+      chip: "bg-emerald-950/10 text-emerald-950 dark:bg-primary/20 dark:text-[#58F4A8]",
+      dot: "bg-emerald-700 dark:bg-[#58F4A8]",
+      value: "text-emerald-950 dark:text-[#58F4A8]",
+      muted: "text-emerald-950/75 dark:text-neutral-300",
       label: "On rent",
     }
   }
   if (deposit > 0) {
     return {
-      card: "bg-[#1951F4] text-white",
-      chip: "bg-white/18 text-white",
-      dot: "bg-white",
+      card: "bg-[color-mix(in_srgb,var(--card)_84%,var(--comp-1))] dark:bg-comp-1-soft text-foreground",
+      chip: "bg-blue-950/10 text-blue-950 dark:bg-comp-1/25 dark:text-[#567FFE]",
+      dot: "bg-blue-700 dark:bg-[#567FFE]",
+      value: "text-blue-950 dark:text-[#567FFE]",
+      muted: "text-blue-950/75 dark:text-neutral-300",
       label: status === "on_rent" ? "On rent · No income" : "Empty",
     }
   }
@@ -84,6 +88,8 @@ function getHeroTheme(
     card: "bg-card text-foreground",
     chip: "bg-muted text-muted-foreground",
     dot: "bg-muted-foreground",
+    value: "text-muted-foreground",
+    muted: "text-muted-foreground",
     label: status === "on_rent" ? "On rent · No income" : "Empty",
   }
 }
@@ -224,8 +230,8 @@ function AgreementCard({
           className={cn(
             "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium tabular-nums",
             isEnded
-              ? "bg-comp-2-soft text-amber-900 dark:text-[#FFEB7B]"
-              : "bg-primary-soft text-emerald-900 dark:text-[#58F4A8]"
+              ? "bg-comp-2-soft text-amber-950 dark:text-[#FFEB7B]"
+              : "bg-[color-mix(in_srgb,var(--card)_78%,var(--primary))] text-emerald-950 dark:bg-primary-soft dark:text-[#58F4A8]"
           )}
         >
           {isEnded ? "Ended" : `${progress}% elapsed`}
@@ -235,7 +241,9 @@ function AgreementCard({
       <div
         className={cn(
           "h-2.5 w-full overflow-hidden rounded-full",
-          isEnded ? "bg-comp-2-soft" : "bg-primary-soft"
+          isEnded
+            ? "bg-amber-950/10 dark:bg-comp-2-soft"
+            : "bg-emerald-950/10 dark:bg-primary-soft"
         )}
         aria-hidden="true"
       >
@@ -243,7 +251,7 @@ function AgreementCard({
           style={{ width: `${progress}%` }}
           className={cn(
             "h-full rounded-full transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)]",
-            isEnded ? "bg-comp-2" : "bg-primary"
+            isEnded ? "bg-amber-500 dark:bg-comp-2" : "bg-[#05CA98] dark:bg-primary"
           )}
         />
       </div>
@@ -449,28 +457,27 @@ export function AssetDetailsPanel({ asset }: { asset: OtherIncomeAsset }) {
         </div>
 
         <div className="min-w-0">
-          <h2 className="header-text truncate text-2xl leading-tight tracking-[-0.02em] md:text-3xl">
+          <h2 className="truncate font-display text-2xl leading-tight font-medium tracking-[-0.02em] text-foreground md:text-3xl">
             {asset.name}
           </h2>
-          <p className="mt-1.5 text-sm opacity-75">
+          <p className={cn("mt-1.5 text-sm", theme.muted)}>
             {INCOME_TYPE_LABELS[asset.type]}
             {asset.address ? ` · ${asset.address}` : " · No address added"}
           </p>
         </div>
 
         <div className="min-w-0">
-          <p className="text-xs font-medium opacity-70">{heroLabel}</p>
+          <p className={cn("text-xs font-medium", theme.muted)}>{heroLabel}</p>
           <p
             className={cn(
               "mt-1.5 font-display leading-none font-medium tracking-[-0.03em] tabular-nums",
-              expectedGross > 0 || deposit > 0
-                ? "text-4xl"
-                : "text-3xl opacity-85"
+              expectedGross > 0 || deposit > 0 ? "text-4xl" : "text-3xl",
+              theme.value
             )}
           >
             {heroValue}
           </p>
-          <p className="mt-2.5 text-sm tabular-nums opacity-75">
+          <p className={cn("mt-2.5 text-sm tabular-nums", theme.muted)}>
             {scheduleText}
           </p>
         </div>

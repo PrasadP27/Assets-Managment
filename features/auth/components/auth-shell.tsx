@@ -1,4 +1,4 @@
-import { Layers } from "lucide-react";
+import { AppLogo } from "@/components/app-logo";
 import * as React from "react";
 import { PortfolioPreview } from "./portfolio-preview";
 
@@ -6,9 +6,7 @@ import { PortfolioPreview } from "./portfolio-preview";
 function BrandMark() {
   return (
     <div className="inline-flex items-center gap-2.5">
-      <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-2xl">
-        <Layers className="size-4" strokeWidth={1.75} aria-hidden="true" />
-      </span>
+      <AppLogo className="size-9" />
       <span className="header-text text-base">Asset Flow</span>
     </div>
   );

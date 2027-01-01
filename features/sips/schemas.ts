@@ -66,6 +66,7 @@ export const rdSchema = z
     periodUnit: z.enum(["days", "months", "years"]),
     startDate: z.string().regex(ISO_DATE_REGEX, "Select a valid start date"),
     endDate: z.string().regex(ISO_DATE_REGEX, "Select a valid end date"),
+    isActive: z.boolean(),
   })
   .superRefine((data, ctx) => {
     if (data.endDate < data.startDate) {
@@ -120,6 +121,7 @@ export const mutualFundSchema = z
       .nullable()
       .optional(),
     status: z.enum(["active", "paused", "completed"]).nullable().optional(),
+    isActive: z.boolean(),
     investmentAmount: optionalPositive("investment amount", 1_000_000_000),
     investmentDate: z.string().nullable().optional(),
     purchaseNav: optionalPositive("purchase NAV", 10_000_000),
