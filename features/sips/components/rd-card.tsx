@@ -6,6 +6,7 @@ import {
   PencilIcon,
   Trash2Icon,
 } from "lucide-react"
+import { RollingNumber } from "@/components/rolling-number"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,7 +17,7 @@ import type { BankAccount } from "@/features/directory/types"
 import { resolveBankName } from "@/features/directory/utils"
 import { formatFdPeriod } from "@/features/fds/utils"
 import { formatInr, formatIsoDate } from "@/lib/format"
-import { maskAmount, usePrivacyStore } from "@/lib/privacy-store"
+import { usePrivacyStore } from "@/lib/privacy-store"
 import { cn } from "@/lib/utils"
 import type { RdRecord, RdStatus } from "../types"
 import { getRdStatus, isSipItemActive } from "../utils"
@@ -121,7 +122,10 @@ export function RdCard({
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <p className="font-display text-3xl leading-none font-medium tracking-[-0.02em] text-foreground tabular-nums">
-            {maskAmount(formatInr(rd.depositAmount), showAmounts)}
+            <RollingNumber
+              value={formatInr(rd.depositAmount)}
+              masked={!showAmounts}
+            />
           </p>
           <span
             className={cn(

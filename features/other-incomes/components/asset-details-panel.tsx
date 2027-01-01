@@ -12,6 +12,7 @@ import {
   WalletIcon,
   type LucideIcon,
 } from "lucide-react"
+import { RollingNumber } from "@/components/rolling-number"
 import { getTodayIsoDate } from "@/features/fds/utils"
 import { formatInr, formatIsoDate } from "@/lib/format"
 import { maskAmount, usePrivacyStore } from "@/lib/privacy-store"
@@ -372,12 +373,12 @@ export function AssetDetailsPanel({ asset }: { asset: OtherIncomeAsset }) {
         ? "Deposit held"
         : "Expected income"
 
-  const heroValue =
+  const rawHeroValue =
     expectedGross > 0
-      ? maskAmount(formatInr(expectedGross), showAmounts)
+      ? formatInr(expectedGross)
       : deposit > 0
-        ? maskAmount(formatInr(deposit), showAmounts)
-        : "No income set"
+        ? formatInr(deposit)
+        : null
 
   const timingText = formatIncomeTiming(
     asset.frequency,
@@ -475,7 +476,11 @@ export function AssetDetailsPanel({ asset }: { asset: OtherIncomeAsset }) {
               theme.value
             )}
           >
-            {heroValue}
+            {rawHeroValue ? (
+              <RollingNumber value={rawHeroValue} masked={!showAmounts} />
+            ) : (
+              "No income set"
+            )}
           </p>
           <p className={cn("mt-2.5 text-sm tabular-nums", theme.muted)}>
             {scheduleText}

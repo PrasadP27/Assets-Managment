@@ -1,4 +1,5 @@
 import { StatusPill } from "@/components/data-table/status-pill";
+import { RollingNumber } from "@/components/rolling-number";
 import type {
   DataTableColumn,
   StatusTone,
@@ -14,7 +15,6 @@ import {
   resolveBankName,
   resolveMemberNames,
 } from "@/features/directory/utils";
-import { maskAmount } from "@/lib/privacy-store";
 import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import {
   COMPOUNDING_OPTIONS,
@@ -156,7 +156,10 @@ export function createFdColumns({
           aria-label={showAmount ? undefined : "Amount hidden"}
           className="text-foreground font-medium tabular-nums"
         >
-          {maskAmount(formatInr(fd.principal), showAmount)}
+          <RollingNumber
+            value={formatInr(fd.principal)}
+            masked={!showAmount}
+          />
         </span>
       ),
     },
@@ -251,7 +254,10 @@ export function FdMobileCard({
           aria-label={showAmount ? undefined : "Amount hidden"}
           className="font-display text-foreground text-lg font-medium tabular-nums"
         >
-          {maskAmount(formatInr(fd.principal), showAmount)}
+          <RollingNumber
+            value={formatInr(fd.principal)}
+            masked={!showAmount}
+          />
         </p>
         <p className="text-muted-foreground text-right text-xs tabular-nums">
           {fd.interestRate.toFixed(2)}% · {getInterestLabel(fd)} ·{" "}

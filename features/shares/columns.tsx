@@ -1,6 +1,6 @@
 import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react"
 import type { DataTableColumn } from "@/components/data-table/types"
-import { maskAmount } from "@/lib/privacy-store"
+import { RollingNumber } from "@/components/rolling-number"
 import { cn } from "@/lib/utils"
 import {
   DropdownMenu,
@@ -75,7 +75,10 @@ function PnlValue({
         className
       )}
     >
-      {maskAmount(formatPnl(pnl, pnlPercent), showAmount)}
+      <RollingNumber
+        value={formatPnl(pnl, pnlPercent)}
+        masked={!showAmount}
+      />
     </span>
   )
 }
@@ -150,7 +153,10 @@ export function createShareColumns({
         const { avgPrice } = getShareTotals(share)
         return (
           <span className="font-medium text-foreground tabular-nums">
-            {maskAmount(PRICE_FORMATTER.format(avgPrice), showAmount)}
+            <RollingNumber
+              value={PRICE_FORMATTER.format(avgPrice)}
+              masked={!showAmount}
+            />
           </span>
         )
       },
@@ -169,15 +175,16 @@ export function createShareColumns({
         return (
           <div className="flex flex-col items-end">
             <span className="font-medium text-foreground tabular-nums">
-              {maskAmount(
-                PRICE_FORMATTER.format(effectiveCurrentPrice),
-                showAmount
-              )}
+              <RollingNumber
+                value={PRICE_FORMATTER.format(effectiveCurrentPrice)}
+                masked={!showAmount}
+              />
             </span>
             <span className="text-xs text-muted-foreground tabular-nums">
-              {showAmount
-                ? `Total ${CURRENCY_FORMATTER.format(currentValue)}`
-                : "••••"}
+              <RollingNumber
+                value={`Total ${CURRENCY_FORMATTER.format(currentValue)}`}
+                masked={!showAmount}
+              />
             </span>
           </div>
         )
@@ -250,23 +257,26 @@ export function ShareMobileCard({
       </div>
       <div className="flex items-end justify-between gap-3">
         <p className="font-display text-lg font-medium text-foreground tabular-nums">
-          {effectiveCurrentPrice !== null
-            ? maskAmount(
-                PRICE_FORMATTER.format(effectiveCurrentPrice),
-                showAmount
-              )
-            : "—"}
+          {effectiveCurrentPrice !== null ? (
+            <RollingNumber
+              value={PRICE_FORMATTER.format(effectiveCurrentPrice)}
+              masked={!showAmount}
+            />
+          ) : (
+            "—"
+          )}
         </p>
         <div className="flex flex-col items-end gap-0.5 text-xs text-muted-foreground tabular-nums">
           {currentValue !== null ? (
-            <span>
-              Total{" "}
-              {maskAmount(CURRENCY_FORMATTER.format(currentValue), showAmount)}
-            </span>
+            <RollingNumber
+              value={`Total ${CURRENCY_FORMATTER.format(currentValue)}`}
+              masked={!showAmount}
+            />
           ) : null}
-          <span>
-            Avg {maskAmount(PRICE_FORMATTER.format(avgPrice), showAmount)} / share
-          </span>
+          <RollingNumber
+            value={`Avg ${PRICE_FORMATTER.format(avgPrice)} / share`}
+            masked={!showAmount}
+          />
         </div>
       </div>
     </div>

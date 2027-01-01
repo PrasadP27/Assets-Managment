@@ -1,13 +1,16 @@
 "use client";
 
 import { Blobatar } from "@blobatar/react";
+import { useGaze } from "@blobatar/react/gaze";
+import "blobatar/gaze.css";
 import "blobatar/motion.css";
-import { BellIcon, EyeIcon, EyeOffIcon, MoonIcon, SunIcon } from "lucide-react";
-import { motion } from "motion/react";
+import { /* BellIcon, */ EyeIcon, EyeOffIcon, MoonIcon, SunIcon } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useAuthStore } from "@/features/auth/store";
@@ -87,10 +90,10 @@ function getBlobPalette(seed: string) {
   return BLOB_PALETTES[hash % BLOB_PALETTES.length];
 }
 
-/** Renders a deterministic animated Blobatar seeded from the active user. */
+/** Renders a deterministic, continuously animated Blobatar with pointer gaze tracking. */
 export function UserAvatar({
   size = 44,
-  className,
+  className = "size-9 sm:size-11",
 }: {
   size?: number;
   className?: string;
@@ -99,21 +102,23 @@ export function UserAvatar({
     (state) => state.user?.uid ?? state.user?.email ?? "asset-flow-user",
   );
   const palette = getBlobPalette(seed);
+  const { ref } = useGaze({ travel: 3, lookAt: "pointer" });
 
   return (
     <div
       className={cn(
-        "flex size-9 shrink-0 items-center justify-center sm:size-11 [&>*]:size-full",
+        "flex shrink-0 items-center justify-center [&>*]:size-full",
         className,
       )}
     >
       <Blobatar
+        ref={ref}
         name={seed}
         size={size}
         traits={{ shape: 0.11 }}
         background="circle"
         palette={palette}
-        animate="hover"
+        animate="always"
         title="Profile"
         className="shrink-0"
       />
@@ -122,8 +127,13 @@ export function UserAvatar({
 }
 
 const emptySubscribe = () => () => {};
+const ICON_EASE = [0.4, 0, 0.2, 1] as const;
 
-/** Two-state Light / Dark theme toggle button synced to `next-themes`. */
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (update: () => void) => { finished: Promise<void> };
+};
+
+/** Two-state Light / Dark theme toggle with top-right circular view transition and icon animation. */
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
@@ -133,24 +143,65 @@ function ThemeToggle() {
   );
   const isDark = mounted && resolvedTheme === "dark";
 
+  /** Switches theme using a top-right circular clip-path view transition when supported. */
+  function handleToggle() {
+    const next = isDark ? "light" : "dark";
+    const doc = document as ViewTransitionDocument;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (!doc.startViewTransition || reduced) {
+      setTheme(next);
+      return;
+    }
+
+    const root = document.documentElement;
+    root.classList.add("theme-transition");
+    const transition = doc.startViewTransition(() => {
+      root.classList.toggle("dark", next === "dark");
+      root.classList.toggle("light", next === "light");
+      root.style.colorScheme = next;
+      flushSync(() => setTheme(next));
+    });
+    transition.finished
+      .catch(() => {})
+      .finally(() => root.classList.remove("theme-transition"));
+  }
+
   return (
     <button
       type="button"
-      onClick={() => setTheme(isDark ? "light" : "dark")}
+      onClick={handleToggle}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Light mode" : "Dark mode"}
-      className="bg-card text-foreground hover:bg-muted focus-visible:outline-primary flex size-9 shrink-0 items-center justify-center rounded-xl transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 sm:size-11 sm:rounded-2xl"
+      className="bg-card text-foreground hover:bg-muted focus-visible:outline-primary relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 sm:size-11 sm:rounded-2xl"
     >
-      {isDark ? (
-        <SunIcon className="size-4 sm:size-5" strokeWidth={1.75} />
-      ) : (
-        <MoonIcon className="size-4 sm:size-5" strokeWidth={1.75} />
-      )}
+      <span className="relative flex size-4 items-center justify-center sm:size-5">
+        {mounted ? (
+          <AnimatePresence initial={false} mode="sync">
+            <motion.span
+              key={isDark ? "sun" : "moon"}
+              initial={{ opacity: 0, rotate: isDark ? -90 : 90, scale: 0.6 }}
+              animate={{ opacity: 1, rotate: 0, scale: 1 }}
+              exit={{ opacity: 0, rotate: isDark ? 90 : -90, scale: 0.6 }}
+              transition={{ duration: 0.45, ease: ICON_EASE }}
+              className="absolute inset-0 flex items-center justify-center"
+            >
+              {isDark ? (
+                <SunIcon className="size-4 sm:size-5" strokeWidth={1.75} />
+              ) : (
+                <MoonIcon className="size-4 sm:size-5" strokeWidth={1.75} />
+              )}
+            </motion.span>
+          </AnimatePresence>
+        ) : (
+          <MoonIcon className="size-4 sm:size-5" strokeWidth={1.75} />
+        )}
+      </span>
     </button>
   );
 }
 
-/** Global header button toggling monetary amount visibility across all pages. */
+/** Global header button toggling monetary amount visibility with blink micro-animation. */
 function AmountsToggle() {
   const showAmounts = usePrivacyStore((state) => state.showAmounts);
   const toggleAmounts = usePrivacyStore((state) => state.toggleAmounts);
@@ -164,15 +215,28 @@ function AmountsToggle() {
       title={showAmounts ? "Hide amounts" : "Show amounts"}
       className={
         showAmounts
-          ? "bg-card text-foreground hover:bg-muted focus-visible:outline-primary flex size-9 shrink-0 items-center justify-center rounded-xl transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 sm:size-11 sm:rounded-2xl"
-          : "bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-primary flex size-9 shrink-0 items-center justify-center rounded-xl transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 sm:size-11 sm:rounded-2xl"
+          ? "bg-card text-foreground hover:bg-muted focus-visible:outline-primary relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 sm:size-11 sm:rounded-2xl"
+          : "bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-primary relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 sm:size-11 sm:rounded-2xl"
       }
     >
-      {showAmounts ? (
-        <EyeIcon className="size-4 sm:size-5" strokeWidth={1.75} />
-      ) : (
-        <EyeOffIcon className="size-4 sm:size-5" strokeWidth={1.75} />
-      )}
+      <span className="relative flex size-4 items-center justify-center sm:size-5">
+        <AnimatePresence initial={false} mode="sync">
+          <motion.span
+            key={showAmounts ? "visible" : "hidden"}
+            initial={{ opacity: 0, scaleY: 0.2, scaleX: 0.85 }}
+            animate={{ opacity: 1, scaleY: 1, scaleX: 1 }}
+            exit={{ opacity: 0, scaleY: 0.2, scaleX: 0.85 }}
+            transition={{ duration: 0.35, ease: ICON_EASE }}
+            className="absolute inset-0 flex items-center justify-center"
+          >
+            {showAmounts ? (
+              <EyeIcon className="size-4 sm:size-5" strokeWidth={1.75} />
+            ) : (
+              <EyeOffIcon className="size-4 sm:size-5" strokeWidth={1.75} />
+            )}
+          </motion.span>
+        </AnimatePresence>
+      </span>
     </button>
   );
 }
@@ -189,6 +253,7 @@ export function PrivateHeader() {
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
         <AmountsToggle />
         <ThemeToggle />
+        {/* TODO: re-enable when Notification page is ready
         <button
           type="button"
           aria-label="Notifications"
@@ -196,6 +261,7 @@ export function PrivateHeader() {
         >
           <BellIcon className="size-4 sm:size-5" strokeWidth={1.75} />
         </button>
+        */}
         <Link
           href="/profile"
           aria-label="Profile"

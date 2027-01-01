@@ -49,7 +49,7 @@ export function DataTable<T>({
 
   return (
     <div className="bg-card overflow-hidden rounded-3xl">
-      <div className="hidden overflow-x-auto md:block">
+      <div className="no-scrollbar hidden overflow-x-auto overflow-y-hidden md:block">
         <table className="w-full border-collapse">
           <thead className="bg-muted">
             <tr>

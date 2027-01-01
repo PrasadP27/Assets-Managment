@@ -4,6 +4,7 @@ import { useState } from "react"
 import { MoreHorizontalIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { StatusPill } from "@/components/data-table/status-pill"
 import { RefreshButton } from "@/components/refresh-button"
+import { SegmentedControl } from "@/components/segmented-control"
 import { UserAvatar } from "@/components/private-header"
 import {
   DropdownMenu,
@@ -13,7 +14,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useAuthStore } from "@/features/auth/store"
 import { maskAmount, usePrivacyStore } from "@/lib/privacy-store"
-import { cn } from "@/lib/utils"
 import { useBanks, useBrokers, useMembers } from "../hooks"
 import { MEMBER_RELATION_LABELS } from "../schemas"
 import type { BankAccount, Broker, DirectoryTab, Member } from "../types"
@@ -122,14 +122,14 @@ export function ProfileView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex items-center gap-4 rounded-3xl bg-card p-5 md:p-6">
-        <UserAvatar size={64} className="size-16 shrink-0" />
-        <div className="min-w-0">
-          <h2 className="header-text truncate text-xl">
+      <section className="mb-2 flex items-center gap-6 sm:gap-8 md:mb-4">
+        <UserAvatar size={144} className="size-24 sm:size-28 md:size-36" />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h2 className="header-text truncate text-2xl sm:text-3xl md:text-[32px]">
             {user?.displayName || user?.email || "Account"}
           </h2>
           {user?.displayName && user?.email ? (
-            <p className="truncate text-sm text-muted-foreground">
+            <p className="truncate text-sm text-muted-foreground sm:text-base">
               {user.email}
             </p>
           ) : null}
@@ -137,33 +137,24 @@ export function ProfileView() {
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Profile directories"
-          className="inline-flex h-11 items-center gap-1 rounded-2xl bg-card p-1"
-        >
-          {tabs.map((item) => {
-            const active = tab === item.value
-            return (
-              <button
-                key={item.value}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(item.value)}
-                className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-                  active
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
+        <SegmentedControl
+          ariaLabel="Profile directories"
+          options={tabs.map((item) => ({
+            value: item.value,
+            label: (
+              <span className="inline-flex items-center gap-1.5">
                 <span>{item.label}</span>
                 <span className="tabular-nums opacity-75">{item.count}</span>
-              </button>
-            )
-          })}
-        </div>
+              </span>
+            ),
+          }))}
+          value={tab}
+          onChange={setTab}
+          variant="card"
+          size="lg"
+          equalSlots={false}
+          fullWidth={false}
+        />
 
         <div className="flex shrink-0 items-center gap-2">
           <RefreshButton

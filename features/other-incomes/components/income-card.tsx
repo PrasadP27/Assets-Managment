@@ -1,5 +1,6 @@
 "use client";
 
+import { RollingNumber } from "@/components/rolling-number";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,12 +38,12 @@ export function IncomeCard({ asset, onDelete }: IncomeCardProps) {
     : isLumpSum
       ? (asset.lumpSumAmount ?? 0)
       : 0;
-  const headlineText =
+  const rawHeadline =
     grossExpected > 0
-      ? maskAmount(formatInr(grossExpected), showAmounts)
+      ? formatInr(grossExpected)
       : asset.depositTaken > 0
-        ? maskAmount(formatInr(asset.depositTaken), showAmounts)
-        : "—";
+        ? formatInr(asset.depositTaken)
+        : null;
   const status = getIncomeStatus(asset);
 
   const badgeLabel = status === "on_rent" ? "On rent" : "Empty";
@@ -134,7 +135,11 @@ export function IncomeCard({ asset, onDelete }: IncomeCardProps) {
       >
         <div className="flex flex-wrap items-center gap-3">
           <p className="font-display text-foreground text-3xl leading-none font-medium tracking-[-0.02em] tabular-nums">
-            {headlineText}
+            {rawHeadline ? (
+              <RollingNumber value={rawHeadline} masked={!showAmounts} />
+            ) : (
+              "—"
+            )}
           </p>
           <span
             className={cn(
