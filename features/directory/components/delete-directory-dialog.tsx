@@ -13,11 +13,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { deleteBank, deleteMember } from "../service"
-import type { BankAccount, Member } from "../types"
+import { deleteBank, deleteBroker, deleteMember } from "../service"
+import type { BankAccount, Broker, Member } from "../types"
 
 export type DeleteDirectoryTarget =
   | { kind: "bank"; item: BankAccount }
+  | { kind: "broker"; item: Broker }
   | { kind: "member"; item: Member }
 
 interface DeleteDirectoryDialogProps {
@@ -38,24 +39,36 @@ export function DeleteDirectoryDialog({
   const label = target
     ? target.kind === "bank"
       ? target.item.bankName
-      : target.item.name
+      : target.kind === "broker"
+        ? target.item.brokerName
+        : target.item.name
     : ""
+
+  const kindLabel =
+    target?.kind === "bank"
+      ? "bank"
+      : target?.kind === "broker"
+        ? "broker"
+        : "member"
 
   const handleDelete = async () => {
     if (!target) return
     setIsDeleting(true)
     try {
       if (target.kind === "bank") await deleteBank(uid, target.item.id)
+      else if (target.kind === "broker") await deleteBroker(uid, target.item.id)
       else await deleteMember(uid, target.item.id)
-      toast.success(target.kind === "bank" ? "Bank deleted" : "Member deleted")
+      toast.success(
+        target.kind === "bank"
+          ? "Bank deleted"
+          : target.kind === "broker"
+            ? "Broker deleted"
+            : "Member deleted"
+      )
       onDeleted(target.kind)
       onOpenChange(false)
     } catch {
-      toast.error(
-        target.kind === "bank"
-          ? "Could not delete bank. Please try again"
-          : "Could not delete member. Please try again"
-      )
+      toast.error(`Could not delete ${kindLabel}. Please try again`)
     } finally {
       setIsDeleting(false)
     }
@@ -65,9 +78,7 @@ export function DeleteDirectoryDialog({
     <Dialog open={Boolean(target)} onOpenChange={onOpenChange}>
       <DialogContent className="p-6 sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>
-            Delete {target?.kind === "bank" ? "bank" : "member"}
-          </DialogTitle>
+          <DialogTitle>Delete {kindLabel}</DialogTitle>
           <DialogDescription>
             {target
               ? `Delete ${label}? Linked records will keep their last saved name.`

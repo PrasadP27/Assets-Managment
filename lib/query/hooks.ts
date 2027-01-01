@@ -13,6 +13,7 @@ import { DEFAULT_STALE_TIME_MS, revalidateQuery } from "./client"
 interface CachedQueryOptions {
   enabled?: boolean
   staleTime?: number
+  gcTime?: number
 }
 
 /** Reusable hook to fetch and cache async data via TanStack Query. */
@@ -26,6 +27,7 @@ export function useCachedQuery<TData>(
     queryFn: fetcher,
     enabled: options.enabled ?? true,
     staleTime: options.staleTime ?? DEFAULT_STALE_TIME_MS,
+    ...(options.gcTime !== undefined ? { gcTime: options.gcTime } : {}),
     placeholderData: keepPreviousData,
   })
 }

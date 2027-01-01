@@ -30,6 +30,7 @@ interface ToolbarProps {
   searchPlaceholder?: string;
   totalCount: number;
   itemLabel: string;
+  countMeta?: string;
   sortOptions?: SortOption[];
   sortValue?: string;
   onSortChange?: (value: string) => void;
@@ -99,6 +100,7 @@ export function DataTableToolbar({
   searchPlaceholder = "Search",
   totalCount,
   itemLabel,
+  countMeta,
   sortOptions,
   sortValue,
   onSortChange,
@@ -179,6 +181,9 @@ export function DataTableToolbar({
               {totalCount}
             </span>{" "}
             {itemLabel}
+            {countMeta ? (
+              <span className="tabular-nums"> · {countMeta}</span>
+            ) : null}
           </p>
         </div>
 

@@ -22,7 +22,7 @@ export default function PrivateLayout({
     <RequireAuth>
       <SidebarProvider defaultOpen={false} style={SIDEBAR_STYLE}>
         <AppSidebar />
-        <SidebarInset className="min-w-0 overflow-x-hidden">
+        <SidebarInset className="min-w-0 overflow-x-clip">
           <div className="mx-auto flex w-full max-w-[1500px] flex-1 flex-col">
             <PrivateHeader />
             {children}

@@ -30,7 +30,7 @@ function getPageTitle(pathname: string): string {
   if (pathname.startsWith("/other-incomes/") && pathname.endsWith("/edit")) {
     return "Edit asset";
   }
-  if (pathname.startsWith("/other-incomes/")) return "Asset history";
+  if (pathname.startsWith("/other-incomes/")) return "Asset details";
   const segment = pathname.split("/").filter(Boolean).pop();
   if (!segment) return "Dashboard";
   return segment

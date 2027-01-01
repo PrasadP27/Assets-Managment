@@ -5,6 +5,7 @@ import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { toast } from "sonner"
 
+import { AnimatedSwap } from "@/components/animated-collapse"
 import { FormDialog, FormSectionDivider } from "@/components/form-dialog"
 import { toastFirstError } from "@/features/auth/components/auth-form-parts"
 import { getTodayIsoDate } from "@/features/fds/utils"
@@ -145,17 +146,19 @@ export function MfFormDialog({
 
       <FormSectionDivider />
 
-      {investmentType === "sip" ? (
-        <MfSipFields register={register} control={control} />
-      ) : (
-        <MfLumpSumFields
-          register={register}
-          control={control}
-          onUnitsManualChange={() => {
-            isLsUnitsManualRef.current = true
-          }}
-        />
-      )}
+      <AnimatedSwap activeKey={investmentType}>
+        {investmentType === "sip" ? (
+          <MfSipFields register={register} control={control} />
+        ) : (
+          <MfLumpSumFields
+            register={register}
+            control={control}
+            onUnitsManualChange={() => {
+              isLsUnitsManualRef.current = true
+            }}
+          />
+        )}
+      </AnimatedSwap>
 
       <FormSectionDivider />
 

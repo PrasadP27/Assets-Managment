@@ -10,12 +10,22 @@ import {
   serverTimestamp,
   updateDoc,
 } from "firebase/firestore"
-import type { BankFormInput, MemberFormInput } from "./schemas"
-import type { BankAccount, Member } from "./types"
+import type {
+  BankFormInput,
+  BrokerFormInput,
+  MemberFormInput,
+} from "./schemas"
+import type { BankAccount, Broker, Member } from "./types"
+import { normalizeDematAccounts } from "./utils"
 
 /** Returns the Firestore collection reference for a user's saved bank accounts. */
 function banksCollection(uid: string) {
   return collection(getFirebaseDb(), "users", uid, "banks")
+}
+
+/** Returns the Firestore collection reference for a user's saved brokers. */
+function brokersCollection(uid: string) {
+  return collection(getFirebaseDb(), "users", uid, "brokers")
 }
 
 /** Returns the Firestore collection reference for a user's saved members. */
@@ -70,6 +80,68 @@ export async function updateBank(
 /** Deletes a saved bank account document. */
 export async function deleteBank(uid: string, bankId: string): Promise<void> {
   await deleteDoc(doc(getFirebaseDb(), "users", uid, "banks", bankId))
+}
+
+/** Fetches all saved brokers (with nested demat accounts) ordered by newest first. */
+export async function fetchBrokers(uid: string): Promise<Broker[]> {
+  if (!uid) return []
+  const snapshot = await getDocs(
+    query(brokersCollection(uid), orderBy("createdAt", "desc"))
+  )
+  return snapshot.docs.map((item) => {
+    const data = item.data() as Partial<Omit<Broker, "id">>
+    return {
+      id: item.id,
+      brokerName: data.brokerName ?? "",
+      dematAccounts: Array.isArray(data.dematAccounts)
+        ? data.dematAccounts
+        : [],
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    }
+  })
+}
+
+/** Creates a broker document with nested demat accounts and returns the created record. */
+export async function createBroker(
+  uid: string,
+  input: BrokerFormInput
+): Promise<Broker> {
+  const payload = {
+    brokerName: input.brokerName.trim(),
+    dematAccounts: normalizeDematAccounts(input.dematAccounts),
+  }
+  const docRef = await addDoc(brokersCollection(uid), {
+    ...payload,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+  return { id: docRef.id, ...payload }
+}
+
+/** Updates an existing broker document and its nested demat accounts. */
+export async function updateBroker(
+  uid: string,
+  brokerId: string,
+  input: BrokerFormInput
+): Promise<Broker> {
+  const payload = {
+    brokerName: input.brokerName.trim(),
+    dematAccounts: normalizeDematAccounts(input.dematAccounts),
+  }
+  await updateDoc(doc(getFirebaseDb(), "users", uid, "brokers", brokerId), {
+    ...payload,
+    updatedAt: serverTimestamp(),
+  })
+  return { id: brokerId, ...payload }
+}
+
+/** Deletes a saved broker document. */
+export async function deleteBroker(
+  uid: string,
+  brokerId: string
+): Promise<void> {
+  await deleteDoc(doc(getFirebaseDb(), "users", uid, "brokers", brokerId))
 }
 
 /** Fetches all saved members ordered by newest first. */

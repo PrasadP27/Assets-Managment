@@ -45,7 +45,10 @@ export function Providers({ children }: { children: ReactNode }) {
     >
       <QueryClientProvider client={queryClient}>
         <MotionConfig reducedMotion="user">
-          <ReactLenis root options={{ autoRaf: true, anchors: true }}>
+          <ReactLenis
+            root
+            options={{ autoRaf: true, anchors: true, naiveDimensions: true }}
+          >
             <AuthListener />
             <TooltipProvider>
               {children}

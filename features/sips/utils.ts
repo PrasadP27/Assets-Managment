@@ -10,12 +10,10 @@ import {
 import type { ExcelColumn } from "@/lib/export-excel"
 import {
   MF_SIP_FREQUENCY_LABELS,
-  type MfTransactionFormInput,
   type MutualFundFormInput,
   type RdFormInput,
 } from "./schemas"
 import type {
-  MfTransactionType,
   MutualFund,
   RdRecord,
   RdStatus,
@@ -43,34 +41,6 @@ export function calculateUnits(amount?: number | null, nav?: number | null): num
     return null
   }
   return Number((amount / nav).toFixed(4))
-}
-
-/** Computes signed invested/unit deltas for a mutual fund transaction. */
-export function computeTxDelta(
-  type: MfTransactionType,
-  amount: number,
-  units: number
-): { amountDelta: number; unitsDelta: number } {
-  const sign = type === "redemption" ? -1 : 1
-  return {
-    amountDelta: Number((sign * amount).toFixed(2)),
-    unitsDelta: Number((sign * units).toFixed(4)),
-  }
-}
-
-/** Applies a transaction delta to running totals while clamping at zero. */
-export function applyTxTotals(
-  currentInvested: number,
-  currentUnits: number,
-  type: MfTransactionType,
-  amount: number,
-  units: number
-) {
-  const { amountDelta, unitsDelta } = computeTxDelta(type, amount, units)
-  return {
-    totalInvested: Number(Math.max(0, currentInvested + amountDelta).toFixed(2)),
-    totalUnits: Number(Math.max(0, currentUnits + unitsDelta).toFixed(4)),
-  }
 }
 
 /** Builds default form values for adding or editing an RD. */
@@ -138,7 +108,6 @@ export function toMfFormValues(
       investmentDate: mf.investmentDate ?? today,
       purchaseNav: mf.purchaseNav ?? undefined,
       unitsPurchased: mf.unitsPurchased ?? undefined,
-      logInitialTx: false,
     }
   }
 
@@ -159,39 +128,6 @@ export function toMfFormValues(
     investmentDate: today,
     purchaseNav: undefined,
     unitsPurchased: undefined,
-    logInitialTx: false,
-    txType: "purchase",
-    txDate: today,
-    txAmount: undefined,
-    txNav: undefined,
-    txUnits: undefined,
-    txReference: "",
-    txNotes: "",
-  }
-}
-
-/** Extracts an optional initial transaction payload from the MF add form. */
-export function extractInitialTx(
-  input: MutualFundFormInput
-): MfTransactionFormInput | null {
-  if (
-    !input.logInitialTx ||
-    !input.txType ||
-    !input.txDate ||
-    !input.txAmount ||
-    !input.txNav ||
-    !input.txUnits
-  ) {
-    return null
-  }
-  return {
-    type: input.txType,
-    date: input.txDate,
-    amount: input.txAmount,
-    nav: input.txNav,
-    units: input.txUnits,
-    reference: (input.txReference ?? "").trim(),
-    notes: (input.txNotes ?? "").trim(),
   }
 }
 
@@ -201,28 +137,13 @@ export function buildMfPayload(
   existing?: MutualFund | null
 ) {
   const isSip = input.investmentType === "sip"
-  const initialTx = existing ? null : extractInitialTx(input)
 
   let totalInvested = existing?.totalInvested ?? 0
   let totalUnits = existing?.totalUnits ?? 0
 
   if (!existing) {
-    const baseInvested = !isSip ? (input.investmentAmount ?? 0) : 0
-    const baseUnits = !isSip ? (input.unitsPurchased ?? 0) : 0
-    if (initialTx) {
-      const updated = applyTxTotals(
-        baseInvested,
-        baseUnits,
-        initialTx.type,
-        initialTx.amount,
-        initialTx.units
-      )
-      totalInvested = updated.totalInvested
-      totalUnits = updated.totalUnits
-    } else {
-      totalInvested = baseInvested
-      totalUnits = baseUnits
-    }
+    totalInvested = !isSip ? (input.investmentAmount ?? 0) : 0
+    totalUnits = !isSip ? (input.unitsPurchased ?? 0) : 0
   } else if (!isSip && existing.investmentType === "lump_sum") {
     const amountDiff =
       (input.investmentAmount ?? 0) - (existing.investmentAmount ?? 0)
@@ -253,19 +174,6 @@ export function buildMfPayload(
     unitsPurchased: isSip ? null : (input.unitsPurchased ?? null),
     totalInvested,
     totalUnits,
-  }
-}
-
-/** Builds default values for the Log Transaction dialog. */
-export function toTxFormValues(): DefaultValues<MfTransactionFormInput> {
-  return {
-    type: "additional_purchase",
-    date: getTodayIsoDate(),
-    amount: undefined,
-    nav: undefined,
-    units: undefined,
-    reference: "",
-    notes: "",
   }
 }
 

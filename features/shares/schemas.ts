@@ -1,9 +1,5 @@
 import { z } from "zod"
-import type {
-  ShareExchange,
-  ShareInvestmentType,
-  SharePortfolioCategory,
-} from "./types"
+import type { ShareExchange, ShareInvestmentType } from "./types"
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/
 
@@ -21,21 +17,16 @@ export const INVESTMENT_TYPE_OPTIONS: {
   { value: "trading", label: "Trading" },
 ]
 
-export const PORTFOLIO_CATEGORY_OPTIONS: {
-  value: SharePortfolioCategory
-  label: string
-}[] = [
-  { value: "personal", label: "Personal" },
-  { value: "family", label: "Family" },
-  { value: "other", label: "Other" },
-]
-
 export const shareSchema = z.object({
   scriptName: z
     .string()
     .trim()
     .min(2, "Enter a stock name (at least 2 characters)")
     .max(100, "Stock name must be 100 characters or fewer"),
+  symbol: z
+    .string()
+    .trim()
+    .max(20, "Ticker symbol must be 20 characters or fewer"),
   exchange: z.enum(["NSE", "BSE"]),
   qty: z
     .number({ error: "Enter a valid quantity" })
@@ -45,31 +36,22 @@ export const shareSchema = z.object({
   purchasePrice: z
     .number({ error: "Enter a valid purchase price" })
     .finite("Enter a valid purchase price")
-    .positive("Purchase price must be greater than 0")
+    .min(0, "Purchase price cannot be negative")
     .max(10_000_000, "Purchase price is too large"),
   purchaseDate: z
     .string()
     .regex(ISO_DATE_REGEX, "Select a valid purchase date"),
-  brokerageCharges: z
-    .number({ error: "Enter a valid brokerage amount" })
-    .finite("Enter a valid brokerage amount")
-    .min(0, "Brokerage charges cannot be negative")
-    .max(1_000_000, "Brokerage charges are too large"),
-  otherCharges: z
-    .number({ error: "Enter a valid charges amount" })
-    .finite("Enter a valid charges amount")
-    .min(0, "Other charges cannot be negative")
-    .max(1_000_000, "Other charges are too large"),
+  brokerId: z.string().nullable(),
   brokerName: z
     .string()
     .trim()
     .max(60, "Broker name must be 60 characters or fewer"),
+  dematId: z.string().nullable(),
   dematAccount: z
     .string()
     .trim()
     .max(60, "Demat account must be 60 characters or fewer"),
   investmentType: z.enum(["", "long_term", "short_term", "trading"]),
-  portfolioCategory: z.enum(["", "personal", "family", "other"]),
   notes: z.string().trim().max(300, "Notes must be 300 characters or fewer"),
 })
 

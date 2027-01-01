@@ -11,18 +11,9 @@ import {
   writeBatch,
 } from "firebase/firestore"
 import { getFirebaseDb } from "@/lib/firebase/client"
-import type {
-  MfTransactionFormInput,
-  MutualFundFormInput,
-  RdFormInput,
-} from "./schemas"
-import type { MfTransaction, MutualFund, RdRecord } from "./types"
-import {
-  applyTxTotals,
-  buildMfPayload,
-  buildRdPayload,
-  extractInitialTx,
-} from "./utils"
+import type { MutualFundFormInput, RdFormInput } from "./schemas"
+import type { MutualFund, RdRecord } from "./types"
+import { buildMfPayload, buildRdPayload } from "./utils"
 
 /** Returns the Firestore collection reference for a user's RDs. */
 function rdsCollection(uid: string) {
@@ -100,31 +91,17 @@ export async function fetchMutualFunds(uid: string): Promise<MutualFund[]> {
   }))
 }
 
-/** Atomically creates a Mutual Fund and its optional initial transaction. */
+/** Creates a new Mutual Fund document under `users/{uid}/mutual_funds`. */
 export async function createMutualFund(
   uid: string,
   input: MutualFundFormInput
 ): Promise<string> {
-  const db = getFirebaseDb()
-  const mfRef = doc(mutualFundsCollection(uid))
-  const batch = writeBatch(db)
-  batch.set(mfRef, {
+  const docRef = await addDoc(mutualFundsCollection(uid), {
     ...buildMfPayload(input),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
-
-  const initialTx = extractInitialTx(input)
-  if (initialTx) {
-    const txRef = doc(txCollection(uid, mfRef.id))
-    batch.set(txRef, {
-      ...initialTx,
-      createdAt: serverTimestamp(),
-    })
-  }
-
-  await batch.commit()
-  return mfRef.id
+  return docRef.id
 }
 
 /** Updates an existing Mutual Fund while preserving transaction-tracked totals. */
@@ -139,7 +116,7 @@ export async function updateMutualFund(
   })
 }
 
-/** Deletes a Mutual Fund and its `transactions` subcollection in a batch. */
+/** Deletes a Mutual Fund and any legacy `transactions` subcollection docs in a batch. */
 export async function deleteMutualFund(
   uid: string,
   mfId: string
@@ -149,56 +126,5 @@ export async function deleteMutualFund(
   const batch = writeBatch(db)
   txSnapshot.docs.forEach((txDoc) => batch.delete(txDoc.ref))
   batch.delete(doc(db, "users", uid, "mutual_funds", mfId))
-  await batch.commit()
-}
-
-/** Fetches transactions for a Mutual Fund ordered by newest first. */
-export async function fetchMfTransactions(
-  uid: string,
-  mfId: string
-): Promise<MfTransaction[]> {
-  if (!uid || !mfId) return []
-  const snapshot = await getDocs(
-    query(txCollection(uid, mfId), orderBy("date", "desc"))
-  )
-  return snapshot.docs.map((item) => ({
-    id: item.id,
-    ...(item.data() as Omit<MfTransaction, "id">),
-  }))
-}
-
-/** Atomically logs a Mutual Fund transaction and updates parent summary totals. */
-export async function addMfTransaction(
-  uid: string,
-  mf: MutualFund,
-  input: MfTransactionFormInput
-): Promise<void> {
-  const db = getFirebaseDb()
-  const txRef = doc(txCollection(uid, mf.id))
-  const mfRef = doc(db, "users", uid, "mutual_funds", mf.id)
-  const nextTotals = applyTxTotals(
-    mf.totalInvested,
-    mf.totalUnits,
-    input.type,
-    input.amount,
-    input.units
-  )
-
-  const batch = writeBatch(db)
-  batch.set(txRef, {
-    type: input.type,
-    date: input.date,
-    amount: input.amount,
-    nav: input.nav,
-    units: input.units,
-    reference: input.reference.trim(),
-    notes: input.notes.trim(),
-    createdAt: serverTimestamp(),
-  })
-  batch.update(mfRef, {
-    totalInvested: nextTotals.totalInvested,
-    totalUnits: nextTotals.totalUnits,
-    updatedAt: serverTimestamp(),
-  })
   await batch.commit()
 }

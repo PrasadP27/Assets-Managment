@@ -1,19 +1,29 @@
 "use client"
 
-import { useEffect, useMemo } from "react"
+import { useEffect, useMemo, useRef } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { toast } from "sonner"
 
+import type { BrokerDematSelection } from "@/components/broker-select"
 import { FormDialog, FormSectionDivider } from "@/components/form-dialog"
 import { toastFirstError } from "@/features/auth/components/auth-form-parts"
+import { useCachedQuery } from "@/lib/query/hooks"
 import { shareSchema, type ShareFormInput } from "../schemas"
-import { createShare, mergeIntoExistingShare, updateShare } from "../service"
-import type { ShareExchange, ShareHolding } from "../types"
 import {
-  calculateTotalInvestment,
+  createShare,
+  fetchStockCatalog,
+  mergeIntoExistingShare,
+  updateShare,
+} from "../service"
+import type {
+  ShareExchange,
+  ShareHolding,
+  StockCatalogEntry,
+} from "../types"
+import {
+  filterStockCatalog,
   findMatchingShare,
-  getShareTotals,
   toShareFormValues,
 } from "../utils"
 import {
@@ -41,6 +51,13 @@ export function ShareFormDialog({
   onSaved,
 }: ShareFormDialogProps) {
   const isEditing = Boolean(share)
+  const selectedCatalogEntryRef = useRef<StockCatalogEntry | null>(null)
+
+  const { data: stockCatalog = [] } = useCachedQuery(
+    ["stock-catalog"],
+    fetchStockCatalog,
+    { enabled: open && !isEditing, staleTime: Infinity, gcTime: Infinity }
+  )
 
   const {
     register,
@@ -58,15 +75,10 @@ export function ShareFormDialog({
   const exchange = useWatch({ control, name: "exchange" }) ?? "NSE"
   const qty = useWatch({ control, name: "qty" })
   const purchasePrice = useWatch({ control, name: "purchasePrice" })
-  const brokerageCharges = useWatch({ control, name: "brokerageCharges" })
-  const otherCharges = useWatch({ control, name: "otherCharges" })
-
-  const totalInvestment = calculateTotalInvestment(
-    qty,
-    purchasePrice,
-    brokerageCharges,
-    otherCharges
-  )
+  const brokerId = useWatch({ control, name: "brokerId" }) ?? null
+  const brokerName = useWatch({ control, name: "brokerName" }) ?? ""
+  const dematId = useWatch({ control, name: "dematId" }) ?? null
+  const dematAccount = useWatch({ control, name: "dematAccount" }) ?? ""
 
   const matchingShare = useMemo(
     () =>
@@ -85,41 +97,82 @@ export function ShareFormDialog({
     )
   }, [isEditing, existingShares, scriptName])
 
+  const catalogSuggestions = useMemo(
+    () =>
+      isEditing || stockCatalog.length === 0
+        ? []
+        : filterStockCatalog(stockCatalog, scriptName, exchange, 10),
+    [isEditing, stockCatalog, scriptName, exchange]
+  )
+
   const mergePreview = useMemo(() => {
     if (!matchingShare) return null
     const addedQty = Number.isInteger(qty) && qty > 0 ? qty : 0
     if (addedQty === 0) return null
-    const existingTotal = getShareTotals(matchingShare).avgValue
+    const safePrice =
+      Number.isFinite(purchasePrice) && purchasePrice > 0 ? purchasePrice : 0
     const newQty = matchingShare.qty + addedQty
-    const newTotalInvestment = Number((existingTotal + totalInvestment).toFixed(2))
+    const newAvgPrice = Number(
+      (
+        (matchingShare.qty * matchingShare.purchasePrice +
+          addedQty * safePrice) /
+        newQty
+      ).toFixed(2)
+    )
     return {
       existingQty: matchingShare.qty,
       newQty,
-      newAvgPrice: Number((newTotalInvestment / newQty).toFixed(2)),
-      newTotalInvestment,
+      newAvgPrice,
     }
-  }, [matchingShare, qty, totalInvestment])
+  }, [matchingShare, qty, purchasePrice])
 
   useEffect(() => {
     if (!open) return
+    selectedCatalogEntryRef.current = null
     reset(toShareFormValues(share))
   }, [open, share, reset])
 
   const handleExchangeChange = (nextExchange: ShareExchange) => {
     setValue("exchange", nextExchange, { shouldDirty: true })
+    const entry = selectedCatalogEntryRef.current
+    if (entry) {
+      setValue("symbol", (nextExchange === "NSE" ? entry.nse : entry.bse) ?? "", {
+        shouldDirty: true,
+      })
+    }
+  }
+
+  const handleBrokerDematChange = (next: BrokerDematSelection) => {
+    setValue("brokerId", next.brokerId, { shouldDirty: true })
+    setValue("brokerName", next.brokerName, { shouldDirty: true })
+    setValue("dematId", next.dematId, { shouldDirty: true })
+    setValue("dematAccount", next.dematAccount, { shouldDirty: true })
   }
 
   const handleSelectSuggestion = (selected: ShareHolding) => {
+    selectedCatalogEntryRef.current = null
     setValue("scriptName", selected.scriptName, { shouldDirty: true })
+    setValue("symbol", selected.symbol ?? "", { shouldDirty: true })
     setValue("exchange", selected.exchange, { shouldDirty: true })
-    if (selected.brokerName) setValue("brokerName", selected.brokerName)
-    if (selected.dematAccount) setValue("dematAccount", selected.dematAccount)
+    if (selected.brokerId || selected.brokerName) {
+      setValue("brokerId", selected.brokerId ?? null)
+      setValue("brokerName", selected.brokerName)
+    }
+    if (selected.dematId || selected.dematAccount) {
+      setValue("dematId", selected.dematId ?? null)
+      setValue("dematAccount", selected.dematAccount)
+    }
     if (selected.investmentType) {
       setValue("investmentType", selected.investmentType)
     }
-    if (selected.portfolioCategory) {
-      setValue("portfolioCategory", selected.portfolioCategory)
-    }
+  }
+
+  const handleSelectCatalogEntry = (entry: StockCatalogEntry) => {
+    selectedCatalogEntryRef.current = entry
+    setValue("scriptName", entry.name, { shouldDirty: true })
+    setValue("symbol", (exchange === "NSE" ? entry.nse : entry.bse) ?? "", {
+      shouldDirty: true,
+    })
   }
 
   const onSubmit = async (values: ShareFormInput) => {
@@ -149,13 +202,13 @@ export function ShareFormDialog({
     ? "Save changes"
     : matchingShare
       ? "Update holding"
-      : "Add share"
+      : "Add script"
 
   return (
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={isEditing ? "Edit share" : "Add share"}
+      title={isEditing ? "Edit script" : "Add script"}
       description={
         isEditing
           ? "Update details for this stock holding"
@@ -172,17 +225,28 @@ export function ShareFormDialog({
         onExchangeChange={handleExchangeChange}
         suggestions={suggestions}
         hasExistingStocks={!isEditing && existingShares.length > 0}
+        catalogSuggestions={catalogSuggestions}
+        hasCatalog={!isEditing && stockCatalog.length > 0}
         onSelectSuggestion={handleSelectSuggestion}
+        onSelectCatalogEntry={handleSelectCatalogEntry}
       />
       <FormSectionDivider />
       <SharePurchaseFields
         register={register}
         control={control}
-        totalInvestment={totalInvestment}
         mergePreview={mergePreview}
       />
       <FormSectionDivider />
-      <ShareAdditionalFields register={register} control={control} />
+      <ShareAdditionalFields
+        uid={uid}
+        register={register}
+        control={control}
+        brokerId={brokerId}
+        brokerName={brokerName}
+        dematId={dematId}
+        dematAccount={dematAccount}
+        onBrokerDematChange={handleBrokerDematChange}
+      />
     </FormDialog>
   )
 }

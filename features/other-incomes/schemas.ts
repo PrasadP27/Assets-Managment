@@ -1,9 +1,10 @@
 import { z } from "zod"
 import type {
+  IncomeAssetStatus,
   IncomeAssetType,
-  IncomeEntryStatus,
   IncomeFrequency,
   IncomeMode,
+  IncomeScheduleTiming,
   OwnershipType,
 } from "./types"
 
@@ -50,17 +51,36 @@ export const INCOME_FREQUENCY_LABELS: Record<IncomeFrequency, string> = {
   yearly: "Yearly",
 }
 
-export const ENTRY_STATUS_OPTIONS: {
-  value: IncomeEntryStatus
+/** Returns frequency-aware dropdown options for when rent is due. */
+export function getIncomeTimingOptions(frequency: IncomeFrequency): {
+  value: IncomeScheduleTiming
+  label: string
+}[] {
+  const period =
+    frequency === "monthly"
+      ? "month"
+      : frequency === "quarterly"
+        ? "quarter"
+        : frequency === "half_yearly"
+          ? "half-year"
+          : "year"
+  return [
+    { value: "start", label: `Start of ${period}` },
+    { value: "mid", label: `Mid of ${period}` },
+    { value: "end", label: `End of ${period}` },
+    { value: "custom", label: "Custom" },
+  ]
+}
+
+export const INCOME_STATUS_OPTIONS: {
+  value: IncomeAssetStatus
   label: string
 }[] = [
-  { value: "received", label: "Received" },
-  { value: "pending", label: "Pending" },
+  { value: "on_rent", label: "On rent" },
   { value: "empty", label: "Empty" },
 ]
 
 export const jointHolderSchema = z.object({
-  memberId: z.string().nullable().optional(),
   name: z
     .string()
     .trim()
@@ -70,14 +90,14 @@ export const jointHolderSchema = z.object({
     .number({ error: "Enter holder share %" })
     .finite("Enter holder share %")
     .positive("Holder share % must be greater than 0")
-    .max(99.99, "Holder share % must be below 100"),
+    .max(100, "Owner share % cannot exceed 100"),
 })
 
-const nullablePositive = (label: string, max: number) =>
+const nullableNonNegative = (label: string, max: number) =>
   z
     .number({ error: `Enter a valid ${label}` })
     .finite(`Enter a valid ${label}`)
-    .positive(`${label} must be greater than 0`)
+    .min(0, `${label} cannot be negative`)
     .max(max, `${label} is too large`)
     .nullable()
     .optional()
@@ -104,19 +124,20 @@ export const otherIncomeSchema = z
       .positive("Your share % must be greater than 0")
       .max(100, "Your share % cannot exceed 100"),
     jointHolders: z.array(jointHolderSchema).max(10, "Maximum 10 joint holders"),
-    recurringIncome: nullablePositive("recurring income", 100_000_000),
+    recurringIncome: nullableNonNegative("recurring income", 100_000_000),
+    incomeTiming: z.enum(["start", "mid", "end", "custom"]).nullable().optional(),
     incomeDay: z
-      .number({ error: "Enter repeating day (1–31)" })
-      .int("Repeating day must be a whole number")
-      .min(1, "Repeating day must be between 1 and 31")
-      .max(31, "Repeating day must be between 1 and 31")
+      .number({ error: "Enter rent day (1–31)" })
+      .int("Rent day must be a whole number")
+      .min(1, "Rent day must be between 1 and 31")
+      .max(31, "Rent day must be between 1 and 31")
       .nullable()
       .optional(),
     frequency: z
       .enum(["monthly", "quarterly", "half_yearly", "yearly"])
       .nullable()
       .optional(),
-    lumpSumAmount: nullablePositive("lump sum amount", 1_000_000_000),
+    lumpSumAmount: nullableNonNegative("lump sum amount", 1_000_000_000),
     lumpSumDate: z.string().nullable().optional(),
     agreementMade: z.boolean(),
     agreementStartDate: z.string().nullable().optional(),
@@ -127,13 +148,6 @@ export const otherIncomeSchema = z
       .max(600, "Agreement period must be 600 months or fewer")
       .nullable()
       .optional(),
-    remindAfterMonths: z
-      .number({ error: "Enter reminder months" })
-      .int("Reminder months must be a whole number")
-      .min(1, "Reminder months must be at least 1")
-      .max(600, "Reminder months must be 600 or fewer")
-      .nullable()
-      .optional(),
     depositTaken: z
       .number({ error: "Enter a valid deposit amount" })
       .finite("Enter a valid deposit amount")
@@ -141,64 +155,62 @@ export const otherIncomeSchema = z
       .max(1_000_000_000, "Deposit is too large"),
   })
   .superRefine((data, ctx) => {
-    if (data.ownershipType === "single") {
-      if (data.mySharePercent !== 100) {
+    if (data.ownershipType === "joint") {
+      if (data.jointHolders.length === 0) {
         ctx.addIssue({
           code: "custom",
-          path: ["mySharePercent"],
-          message: "Your share must be 100% for single ownership",
+          path: ["jointHolders"],
+          message: "Add at least one owner",
         })
-      }
-    } else if (data.jointHolders.length === 0) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["jointHolders"],
-        message: "Add at least one joint holder",
-      })
-    } else {
-      const jointSum = data.jointHolders.reduce(
-        (sum, holder) => sum + holder.sharePercent,
-        0
-      )
-      const total = Number((data.mySharePercent + jointSum).toFixed(2))
-      if (Math.abs(total - 100) > 0.01) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["mySharePercent"],
-          message: `Ownership shares must add up to 100% (currently ${total}%)`,
-        })
+      } else {
+        const jointSum = Number(
+          data.jointHolders
+            .reduce((sum, holder) => sum + holder.sharePercent, 0)
+            .toFixed(2)
+        )
+        if (Math.abs(jointSum - 100) > 0.01) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["jointHolders"],
+            message: `Owner shares must add up to 100% (currently ${jointSum}%)`,
+          })
+        }
       }
     }
 
-    if (data.isOnRent && data.hasIncome) {
+    if (data.isOnRent) {
       if (data.incomeMode === "recurring") {
-        if (!data.recurringIncome) {
+        if (
+          data.recurringIncome === null ||
+          data.recurringIncome === undefined
+        ) {
           ctx.addIssue({
             code: "custom",
             path: ["recurringIncome"],
-            message: "Enter repeating income amount",
-          })
-        }
-        if (!data.incomeDay) {
-          ctx.addIssue({
-            code: "custom",
-            path: ["incomeDay"],
-            message: "Enter repeating day (1–31)",
+            message: "Enter repeating income amount (0 or more)",
           })
         }
         if (!data.frequency) {
           ctx.addIssue({
             code: "custom",
             path: ["frequency"],
-            message: "Select repeat frequency",
+            message: "Select rent duration",
+          })
+        }
+        const timing = data.incomeTiming ?? "custom"
+        if (timing === "custom" && !data.incomeDay) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["incomeDay"],
+            message: "Enter rent day (1–31)",
           })
         }
       } else if (data.incomeMode === "lump_sum") {
-        if (!data.lumpSumAmount) {
+        if (data.lumpSumAmount === null || data.lumpSumAmount === undefined) {
           ctx.addIssue({
             code: "custom",
             path: ["lumpSumAmount"],
-            message: "Enter single-payment amount",
+            message: "Enter single-payment amount (0 or more)",
           })
         }
         if (data.lumpSumDate && !ISO_DATE_REGEX.test(data.lumpSumDate)) {
@@ -232,42 +244,7 @@ export const otherIncomeSchema = z
           message: "Enter agreement period in months",
         })
       }
-      if (
-        data.remindAfterMonths &&
-        data.agreementPeriodMonths &&
-        data.remindAfterMonths > data.agreementPeriodMonths
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["remindAfterMonths"],
-          message: "Reminder months cannot exceed agreement period",
-        })
-      }
-    }
-  })
-
-export const incomeEntrySchema = z
-  .object({
-    date: z.string().regex(ISO_DATE_REGEX, "Select a valid date"),
-    status: z.enum(["received", "pending", "empty"]),
-    grossAmount: z
-      .number({ error: "Enter a valid amount" })
-      .finite("Enter a valid amount")
-      .min(0, "Amount cannot be negative")
-      .max(100_000_000, "Amount is too large")
-      .optional(),
-    updateRecurringRate: z.boolean().optional(),
-    notes: z.string().trim().max(300, "Notes must be 300 characters or fewer"),
-  })
-  .superRefine((data, ctx) => {
-    if (data.status !== "empty" && (!data.grossAmount || data.grossAmount <= 0)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["grossAmount"],
-        message: "Enter an amount greater than 0",
-      })
     }
   })
 
 export type OtherIncomeFormInput = z.infer<typeof otherIncomeSchema>
-export type IncomeEntryFormInput = z.infer<typeof incomeEntrySchema>

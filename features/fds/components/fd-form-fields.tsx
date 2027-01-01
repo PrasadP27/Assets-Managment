@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatedCollapse, AnimatedSwap } from "@/components/animated-collapse";
 import { BankSelect } from "@/components/bank-select";
 import { FormDatePicker } from "@/components/form-date-picker";
 import { FormSelect } from "@/components/form-select";
@@ -144,35 +145,37 @@ export function FdBasicFields({
           holder === "joint" ? "Joint members (optional)" : "Member (optional)"
         }
       >
-        {holder === "joint" ? (
-          <MemberMultiSelect
-            id="fd-members"
-            uid={uid}
-            memberIds={memberIds}
-            fallbackNames={memberNames}
-            onChange={({ memberIds: nextIds, memberNames: nextNames }) => {
-              setValue("memberIds", nextIds, { shouldDirty: true });
-              setValue("memberNames", nextNames, { shouldDirty: true });
-            }}
-            placeholder="Select joint members"
-          />
-        ) : (
-          <MemberSelect
-            id="fd-members"
-            uid={uid}
-            memberId={memberIds[0] ?? null}
-            fallbackName={memberNames[0] ?? ""}
-            onChange={({ memberId, memberName }) => {
-              setValue("memberIds", memberId ? [memberId] : [], {
-                shouldDirty: true,
-              });
-              setValue("memberNames", memberId ? [memberName] : [], {
-                shouldDirty: true,
-              });
-            }}
-            placeholder="Select member"
-          />
-        )}
+        <AnimatedSwap activeKey={holder === "joint" ? "joint" : "single"}>
+          {holder === "joint" ? (
+            <MemberMultiSelect
+              id="fd-members"
+              uid={uid}
+              memberIds={memberIds}
+              fallbackNames={memberNames}
+              onChange={({ memberIds: nextIds, memberNames: nextNames }) => {
+                setValue("memberIds", nextIds, { shouldDirty: true });
+                setValue("memberNames", nextNames, { shouldDirty: true });
+              }}
+              placeholder="Select joint members"
+            />
+          ) : (
+            <MemberSelect
+              id="fd-members"
+              uid={uid}
+              memberId={memberIds[0] ?? null}
+              fallbackName={memberNames[0] ?? ""}
+              onChange={({ memberId, memberName }) => {
+                setValue("memberIds", memberId ? [memberId] : [], {
+                  shouldDirty: true,
+                });
+                setValue("memberNames", memberId ? [memberName] : [], {
+                  shouldDirty: true,
+                });
+              }}
+              placeholder="Select member"
+            />
+          )}
+        </AnimatedSwap>
       </Field>
     </section>
   );
@@ -273,37 +276,39 @@ export function FdInvestmentFields({
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {fdType === "cumulative" ? (
-          <Field id="fd-compounding" label="Interest" required>
-            <Controller
-              control={control}
-              name="compoundingFrequency"
-              render={({ field }) => (
-                <FormSelect
-                  id="fd-compounding"
-                  value={field.value ?? ""}
-                  onValueChange={field.onChange}
-                  options={COMPOUNDING_OPTIONS}
-                />
-              )}
-            />
-          </Field>
-        ) : (
-          <Field id="fd-payout" label="Interest payout frequency" required>
-            <Controller
-              control={control}
-              name="interestPayoutFrequency"
-              render={({ field }) => (
-                <FormSelect
-                  id="fd-payout"
-                  value={field.value ?? ""}
-                  onValueChange={field.onChange}
-                  options={PAYOUT_OPTIONS}
-                />
-              )}
-            />
-          </Field>
-        )}
+        <AnimatedSwap activeKey={fdType}>
+          {fdType === "cumulative" ? (
+            <Field id="fd-compounding" label="Interest" required>
+              <Controller
+                control={control}
+                name="compoundingFrequency"
+                render={({ field }) => (
+                  <FormSelect
+                    id="fd-compounding"
+                    value={field.value ?? ""}
+                    onValueChange={field.onChange}
+                    options={COMPOUNDING_OPTIONS}
+                  />
+                )}
+              />
+            </Field>
+          ) : (
+            <Field id="fd-payout" label="Interest payout frequency" required>
+              <Controller
+                control={control}
+                name="interestPayoutFrequency"
+                render={({ field }) => (
+                  <FormSelect
+                    id="fd-payout"
+                    value={field.value ?? ""}
+                    onValueChange={field.onChange}
+                    options={PAYOUT_OPTIONS}
+                  />
+                )}
+              />
+            </Field>
+          )}
+        </AnimatedSwap>
 
         <Field id="fd-bank" label="Interest in bank">
           <BankSelect
@@ -338,8 +343,10 @@ export function FdMaturityFields({
   onMaturityManualChange,
 }: FdMaturityFieldsProps) {
   return (
-    <section className="flex flex-col gap-3">
-      <SectionHeading title="Maturity details" />
+    <section className="flex flex-col">
+      <div className="mb-3">
+        <SectionHeading title="Maturity details" />
+      </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field id="fd-maturity-date" label="Maturity date" required>
           <Controller
@@ -381,26 +388,28 @@ export function FdMaturityFields({
         </Field>
       </div>
 
-      {autoRenewal ? (
-        <Field
-          id="fd-renewal-instruction"
-          label="Renewal instructions"
-          required
-        >
-          <Controller
-            control={control}
-            name="renewalInstruction"
-            render={({ field }) => (
-              <FormSelect
-                id="fd-renewal-instruction"
-                value={field.value ?? ""}
-                onValueChange={field.onChange}
-                options={AUTO_RENEWAL_INSTRUCTION_OPTIONS}
-              />
-            )}
-          />
-        </Field>
-      ) : null}
+      <AnimatedCollapse show={autoRenewal}>
+        <div className="pt-3">
+          <Field
+            id="fd-renewal-instruction"
+            label="Renewal instructions"
+            required
+          >
+            <Controller
+              control={control}
+              name="renewalInstruction"
+              render={({ field }) => (
+                <FormSelect
+                  id="fd-renewal-instruction"
+                  value={field.value ?? ""}
+                  onValueChange={field.onChange}
+                  options={AUTO_RENEWAL_INSTRUCTION_OPTIONS}
+                />
+              )}
+            />
+          </Field>
+        </div>
+      </AnimatedCollapse>
     </section>
   );
 }

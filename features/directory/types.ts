@@ -26,4 +26,18 @@ export interface Member {
   updatedAt?: unknown
 }
 
-export type DirectoryTab = "members" | "banks"
+export interface DematAccount {
+  id: string
+  accountNumber: string
+  label: string
+}
+
+export interface Broker {
+  id: string
+  brokerName: string
+  dematAccounts: DematAccount[]
+  createdAt?: unknown
+  updatedAt?: unknown
+}
+
+export type DirectoryTab = "members" | "banks" | "brokers"

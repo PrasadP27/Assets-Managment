@@ -1,7 +1,7 @@
 import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react"
-import { StatusPill } from "@/components/data-table/status-pill"
 import type { DataTableColumn } from "@/components/data-table/types"
 import { maskAmount } from "@/lib/privacy-store"
+import { cn } from "@/lib/utils"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,10 +29,55 @@ export interface ShareRowActions {
   showAmount?: boolean
 }
 
-/** Formats signed P&L amount with percentage delta. */
+const PNL_ZERO_EPSILON = 0.005
+
+/** Formats signed P&L amount with percentage delta (`+` profit, `-` loss, unsigned when flat). */
 function formatPnl(pnl: number, pnlPercent: number): string {
-  const sign = pnl >= 0 ? "+" : "-"
+  if (Math.abs(pnl) < PNL_ZERO_EPSILON) {
+    return `${CURRENCY_FORMATTER.format(0)} (0.0%)`
+  }
+  const sign = pnl > 0 ? "+" : "-"
   return `${sign}${CURRENCY_FORMATTER.format(Math.abs(pnl))} (${sign}${Math.abs(pnlPercent).toFixed(1)}%)`
+}
+
+/** Renders inline color-coded P&L text (green profit, red loss, blue flat, muted when hidden/unpriced). */
+function PnlValue({
+  pnl,
+  pnlPercent,
+  showAmount,
+  className,
+}: {
+  pnl: number | null
+  pnlPercent: number | null
+  showAmount: boolean
+  className?: string
+}) {
+  if (pnl === null || pnlPercent === null) {
+    return (
+      <span className={cn("text-muted-foreground tabular-nums", className)}>
+        —
+      </span>
+    )
+  }
+  const colorClass = !showAmount
+    ? "text-muted-foreground"
+    : Math.abs(pnl) < PNL_ZERO_EPSILON
+      ? "text-blue-700 dark:text-blue-400"
+      : pnl > 0
+        ? "text-emerald-700 dark:text-primary"
+        : "text-rose-700 dark:text-tertiary"
+
+  return (
+    <span
+      className={cn(
+        "font-display font-medium whitespace-nowrap tabular-nums",
+        colorClass,
+        className
+      )}
+    >
+      {maskAmount(formatPnl(pnl, pnlPercent), showAmount)}
+    </span>
+  )
 }
 
 /** Renders the row actions dropdown menu with Edit and Delete controls. */
@@ -80,8 +125,9 @@ export function createShareColumns({
         <div className="flex flex-col">
           <span className="font-medium text-foreground">{share.scriptName}</span>
           <span className="text-xs text-muted-foreground tabular-nums">
-            {share.exchange}
-            {share.brokerName ? ` · ${share.brokerName}` : ""}
+            {[share.symbol, share.exchange, share.brokerName]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         </div>
       ),
@@ -98,19 +144,14 @@ export function createShareColumns({
     },
     {
       id: "avgValue",
-      header: "Avg value",
+      header: "Avg / share",
       align: "right",
       cell: (share) => {
-        const { avgValue, avgPrice } = getShareTotals(share)
+        const { avgPrice } = getShareTotals(share)
         return (
-          <div className="flex flex-col items-end">
-            <span className="font-medium text-foreground tabular-nums">
-              {maskAmount(CURRENCY_FORMATTER.format(avgValue), showAmount)}
-            </span>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {showAmount ? `${PRICE_FORMATTER.format(avgPrice)} / share` : "••••"}
-            </span>
-          </div>
+          <span className="font-medium text-foreground tabular-nums">
+            {maskAmount(PRICE_FORMATTER.format(avgPrice), showAmount)}
+          </span>
         )
       },
     },
@@ -120,13 +161,23 @@ export function createShareColumns({
       align: "right",
       cell: (share) => {
         const { currentValue, effectiveCurrentPrice } = getShareTotals(share)
+        if (currentValue === null || effectiveCurrentPrice === null) {
+          return (
+            <span className="text-sm text-muted-foreground tabular-nums">—</span>
+          )
+        }
         return (
           <div className="flex flex-col items-end">
             <span className="font-medium text-foreground tabular-nums">
-              {maskAmount(CURRENCY_FORMATTER.format(currentValue), showAmount)}
+              {maskAmount(
+                PRICE_FORMATTER.format(effectiveCurrentPrice),
+                showAmount
+              )}
             </span>
             <span className="text-xs text-muted-foreground tabular-nums">
-              {showAmount ? `${PRICE_FORMATTER.format(effectiveCurrentPrice)} / share` : "••••"}
+              {showAmount
+                ? `Total ${CURRENCY_FORMATTER.format(currentValue)}`
+                : "••••"}
             </span>
           </div>
         )
@@ -139,12 +190,12 @@ export function createShareColumns({
       cell: (share) => {
         const { pnl, pnlPercent } = getShareTotals(share)
         return (
-          <StatusPill
-            tone={showAmount ? (pnl >= 0 ? "success" : "danger") : "neutral"}
-            className="font-display tabular-nums"
-          >
-            {maskAmount(formatPnl(pnl, pnlPercent), showAmount)}
-          </StatusPill>
+          <PnlValue
+            pnl={pnl}
+            pnlPercent={pnlPercent}
+            showAmount={showAmount}
+            className="text-sm"
+          />
         )
       },
     },
@@ -167,7 +218,13 @@ export function ShareMobileCard({
   onDelete,
   showAmount = true,
 }: { share: ShareHolding } & ShareRowActions) {
-  const { avgValue, currentValue, pnl, pnlPercent } = getShareTotals(share)
+  const {
+    avgPrice,
+    currentValue,
+    effectiveCurrentPrice,
+    pnl,
+    pnlPercent,
+  } = getShareTotals(share)
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
@@ -176,26 +233,41 @@ export function ShareMobileCard({
             {share.scriptName}
           </p>
           <p className="text-xs text-muted-foreground tabular-nums">
-            {share.exchange} · {share.qty} qty
+            {[share.symbol, share.exchange, `${share.qty} qty`]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <StatusPill
-            tone={showAmount ? (pnl >= 0 ? "success" : "danger") : "neutral"}
-            className="font-display tabular-nums"
-          >
-            {maskAmount(formatPnl(pnl, pnlPercent), showAmount)}
-          </StatusPill>
+          <PnlValue
+            pnl={pnl}
+            pnlPercent={pnlPercent}
+            showAmount={showAmount}
+            className="px-1 text-xs"
+          />
           <ShareActionsMenu share={share} onEdit={onEdit} onDelete={onDelete} />
         </div>
       </div>
       <div className="flex items-end justify-between gap-3">
         <p className="font-display text-lg font-medium text-foreground tabular-nums">
-          {maskAmount(CURRENCY_FORMATTER.format(currentValue), showAmount)}
+          {effectiveCurrentPrice !== null
+            ? maskAmount(
+                PRICE_FORMATTER.format(effectiveCurrentPrice),
+                showAmount
+              )
+            : "—"}
         </p>
-        <p className="text-xs text-muted-foreground tabular-nums">
-          Avg {maskAmount(CURRENCY_FORMATTER.format(avgValue), showAmount)}
-        </p>
+        <div className="flex flex-col items-end gap-0.5 text-xs text-muted-foreground tabular-nums">
+          {currentValue !== null ? (
+            <span>
+              Total{" "}
+              {maskAmount(CURRENCY_FORMATTER.format(currentValue), showAmount)}
+            </span>
+          ) : null}
+          <span>
+            Avg {maskAmount(PRICE_FORMATTER.format(avgPrice), showAmount)} / share
+          </span>
+        </div>
       </div>
     </div>
   )

@@ -1,48 +1,35 @@
 import type { DefaultValues } from "react-hook-form"
 import { getTodayIsoDate } from "@/features/fds/utils"
 import type { ShareFormInput } from "./schemas"
-import type { ShareHolding, SharePnlFilter } from "./types"
+import type {
+  ShareExchange,
+  ShareHolding,
+  SharePnlFilter,
+  SharePricesResponse,
+  StockCatalogEntry,
+} from "./types"
 
-/** Calculates total invested amount including optional brokerage and other charges. */
-export function calculateTotalInvestment(
-  qty?: number,
-  purchasePrice?: number,
-  brokerageCharges?: number,
-  otherCharges?: number
-): number {
-  const safeQty = Number.isFinite(qty) && (qty ?? 0) > 0 ? qty! : 0
-  const safePrice =
-    Number.isFinite(purchasePrice) && (purchasePrice ?? 0) > 0
-      ? purchasePrice!
-      : 0
-  const safeBrokerage =
-    Number.isFinite(brokerageCharges) && (brokerageCharges ?? 0) >= 0
-      ? brokerageCharges!
-      : 0
-  const safeOther =
-    Number.isFinite(otherCharges) && (otherCharges ?? 0) >= 0
-      ? otherCharges!
-      : 0
-
-  return Number((safeQty * safePrice + safeBrokerage + safeOther).toFixed(2))
-}
-
-/** Computes total invested value, effective avg price, current value, and P&L. */
+/** Computes invested value, avg price, current value, and P&L (null when unpriced). */
 export function getShareTotals(share: ShareHolding) {
-  const avgValue =
-    share.totalInvestment ||
-    calculateTotalInvestment(
-      share.qty,
-      share.purchasePrice,
-      share.brokerageCharges,
-      share.otherCharges
-    )
+  const avgValue = Number((share.qty * share.purchasePrice).toFixed(2))
   const avgPrice = share.qty > 0 ? avgValue / share.qty : 0
-  const effectiveCurrentPrice = share.currentPrice ?? share.purchasePrice
-  const currentValue = share.qty * effectiveCurrentPrice
-  const pnl = currentValue - avgValue
-  const pnlPercent = avgValue > 0 ? (pnl / avgValue) * 100 : 0
-  return { avgValue, avgPrice, currentValue, effectiveCurrentPrice, pnl, pnlPercent }
+  const effectiveCurrentPrice =
+    share.currentPrice !== null && share.currentPrice > 0
+      ? share.currentPrice
+      : null
+  const currentValue =
+    effectiveCurrentPrice !== null ? share.qty * effectiveCurrentPrice : null
+  const pnl = currentValue !== null ? currentValue - avgValue : null
+  const pnlPercent =
+    pnl !== null && avgValue > 0 ? (pnl / avgValue) * 100 : null
+  return {
+    avgValue,
+    avgPrice,
+    currentValue,
+    effectiveCurrentPrice,
+    pnl,
+    pnlPercent,
+  }
 }
 
 /** Builds default form values for adding or editing a share holding. */
@@ -52,32 +39,32 @@ export function toShareFormValues(
   if (share) {
     return {
       scriptName: share.scriptName,
+      symbol: share.symbol ?? "",
       exchange: share.exchange,
       qty: share.qty,
       purchasePrice: share.purchasePrice,
       purchaseDate: share.purchaseDate,
-      brokerageCharges: share.brokerageCharges,
-      otherCharges: share.otherCharges,
+      brokerId: share.brokerId ?? null,
       brokerName: share.brokerName,
+      dematId: share.dematId ?? null,
       dematAccount: share.dematAccount,
       investmentType: share.investmentType ?? "",
-      portfolioCategory: share.portfolioCategory ?? "",
       notes: share.notes,
     }
   }
 
   return {
     scriptName: "",
+    symbol: "",
     exchange: "NSE",
     qty: undefined,
     purchasePrice: undefined,
     purchaseDate: getTodayIsoDate(),
-    brokerageCharges: 0,
-    otherCharges: 0,
+    brokerId: null,
     brokerName: "",
+    dematId: null,
     dematAccount: "",
     investmentType: "",
-    portfolioCategory: "",
     notes: "",
   }
 }
@@ -87,25 +74,18 @@ export function buildSharePayload(
   input: ShareFormInput,
   existingCurrentPrice: number | null = null
 ) {
-  const totalInvestment = calculateTotalInvestment(
-    input.qty,
-    input.purchasePrice,
-    input.brokerageCharges,
-    input.otherCharges
-  )
   return {
     scriptName: input.scriptName.trim(),
+    symbol: input.symbol.trim().toUpperCase(),
     exchange: input.exchange,
     qty: input.qty,
     purchasePrice: input.purchasePrice,
     purchaseDate: input.purchaseDate,
-    brokerageCharges: input.brokerageCharges,
-    otherCharges: input.otherCharges,
-    totalInvestment,
+    brokerId: input.brokerId || null,
     brokerName: input.brokerName.trim(),
+    dematId: input.dematId || null,
     dematAccount: input.dematAccount.trim(),
     investmentType: input.investmentType || null,
-    portfolioCategory: input.portfolioCategory || null,
     notes: input.notes.trim(),
     currentPrice: existingCurrentPrice,
   }
@@ -133,22 +113,7 @@ export function mergeShareLot(
   existing: ShareHolding,
   added: ShareFormInput
 ) {
-  const existingTotal =
-    existing.totalInvestment ||
-    calculateTotalInvestment(
-      existing.qty,
-      existing.purchasePrice,
-      existing.brokerageCharges,
-      existing.otherCharges
-    )
-  const addedTotal = calculateTotalInvestment(
-    added.qty,
-    added.purchasePrice,
-    added.brokerageCharges,
-    added.otherCharges
-  )
   const newQty = existing.qty + added.qty
-  const newTotalInvestment = Number((existingTotal + addedTotal).toFixed(2))
   const newPurchasePrice = Number(
     (
       (existing.qty * existing.purchasePrice +
@@ -156,10 +121,12 @@ export function mergeShareLot(
       newQty
     ).toFixed(2)
   )
-  const newAvgPrice = Number((newTotalInvestment / newQty).toFixed(2))
+
+  const useAddedBroker = Boolean(added.brokerName.trim() || added.brokerId)
 
   return {
     scriptName: existing.scriptName,
+    symbol: added.symbol.trim().toUpperCase() || existing.symbol || "",
     exchange: existing.exchange,
     qty: newQty,
     purchasePrice: newPurchasePrice,
@@ -167,20 +134,20 @@ export function mergeShareLot(
       added.purchaseDate > existing.purchaseDate
         ? added.purchaseDate
         : existing.purchaseDate,
-    brokerageCharges: Number(
-      (existing.brokerageCharges + added.brokerageCharges).toFixed(2)
-    ),
-    otherCharges: Number(
-      (existing.otherCharges + added.otherCharges).toFixed(2)
-    ),
-    totalInvestment: newTotalInvestment,
-    brokerName: added.brokerName.trim() || existing.brokerName,
-    dematAccount: added.dematAccount.trim() || existing.dematAccount,
+    brokerId: useAddedBroker
+      ? added.brokerId || null
+      : (existing.brokerId ?? null),
+    brokerName: useAddedBroker ? added.brokerName.trim() : existing.brokerName,
+    dematId: useAddedBroker
+      ? added.dematId || null
+      : added.dematId || existing.dematId || null,
+    dematAccount: useAddedBroker
+      ? added.dematAccount.trim()
+      : added.dematAccount.trim() || existing.dematAccount,
     investmentType: added.investmentType || existing.investmentType,
-    portfolioCategory: added.portfolioCategory || existing.portfolioCategory,
     notes: added.notes.trim() || existing.notes,
     currentPrice: existing.currentPrice,
-    avgPrice: newAvgPrice,
+    avgPrice: newPurchasePrice,
   }
 }
 
@@ -194,11 +161,13 @@ export function filterAndSortShares(
   const query = search.trim().toLowerCase()
   const filtered = rows.filter((share) => {
     const { pnl } = getShareTotals(share)
-    const tag: SharePnlFilter = pnl >= 0 ? "profit" : "loss"
-    const matchesFilter = filters.length === 0 || filters.includes(tag)
+    const matchesFilter =
+      filters.length === 0 ||
+      (pnl !== null && filters.includes(pnl >= 0 ? "profit" : "loss"))
     const matchesQuery =
       !query ||
       share.scriptName.toLowerCase().includes(query) ||
+      (share.symbol?.toLowerCase().includes(query) ?? false) ||
       share.exchange.toLowerCase().includes(query) ||
       share.brokerName.toLowerCase().includes(query)
     return matchesFilter && matchesQuery
@@ -206,18 +175,73 @@ export function filterAndSortShares(
 
   if (sort === "current_desc") {
     return [...filtered].sort(
-      (a, b) => getShareTotals(b).currentValue - getShareTotals(a).currentValue
+      (a, b) =>
+        (getShareTotals(b).currentValue ?? -Infinity) -
+        (getShareTotals(a).currentValue ?? -Infinity)
     )
   }
   if (sort === "pnl_desc") {
     return [...filtered].sort(
-      (a, b) => getShareTotals(b).pnl - getShareTotals(a).pnl
+      (a, b) =>
+        (getShareTotals(b).pnl ?? -Infinity) -
+        (getShareTotals(a).pnl ?? -Infinity)
     )
   }
   if (sort === "pnl_asc") {
     return [...filtered].sort(
-      (a, b) => getShareTotals(a).pnl - getShareTotals(b).pnl
+      (a, b) =>
+        (getShareTotals(a).pnl ?? Infinity) -
+        (getShareTotals(b).pnl ?? Infinity)
     )
   }
   return filtered
+}
+
+/** Merges refreshed quotes over previous quotes so failed lookups retain last known prices. */
+export function mergeSharePrices(
+  prev: SharePricesResponse | undefined,
+  next: SharePricesResponse
+): SharePricesResponse {
+  const quotes = { ...(prev?.quotes ?? {}), ...next.quotes }
+  const updatedAt = next.updatedAt ?? prev?.updatedAt ?? null
+  return {
+    quotes,
+    updatedAt,
+    failedKeys: next.failedKeys,
+    rateLimited: next.rateLimited,
+  }
+}
+
+/** Ranks up to `limit` local NSE/BSE catalog matches by symbol prefix, name prefix, then substring. */
+export function filterStockCatalog(
+  catalog: StockCatalogEntry[],
+  search: string,
+  exchange: ShareExchange,
+  limit = 10
+): StockCatalogEntry[] {
+  const query = search.trim().toUpperCase()
+  const scored: Array<{ entry: StockCatalogEntry; score: number }> = []
+
+  for (const entry of catalog) {
+    const code = (exchange === "NSE" ? entry.nse : entry.bse)?.toUpperCase()
+    if (!code) continue
+    if (!query) {
+      scored.push({ entry, score: 3 })
+      if (scored.length >= limit) break
+      continue
+    }
+
+    const nameUpper = entry.name.toUpperCase()
+    let score = -1
+    if (code.startsWith(query)) score = 0
+    else if (nameUpper.startsWith(query)) score = 1
+    else if (code.includes(query) || nameUpper.includes(query)) score = 2
+
+    if (score >= 0) scored.push({ entry, score })
+  }
+
+  return scored
+    .sort((a, b) => a.score - b.score || a.entry.name.localeCompare(b.entry.name))
+    .slice(0, limit)
+    .map((item) => item.entry)
 }

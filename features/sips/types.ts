@@ -33,10 +33,6 @@ export type MfPlanType = "direct" | "regular"
 export type MfInvestmentType = "sip" | "lump_sum"
 export type MfSipFrequency = "daily" | "weekly" | "monthly" | "quarterly"
 export type MfSipStatus = "active" | "paused" | "completed"
-export type MfTransactionType =
-  | "purchase"
-  | "additional_purchase"
-  | "redemption"
 
 export interface MutualFund {
   id: string
@@ -60,16 +56,4 @@ export interface MutualFund {
   totalUnits: number
   createdAt?: unknown
   updatedAt?: unknown
-}
-
-export interface MfTransaction {
-  id: string
-  type: MfTransactionType
-  date: string
-  amount: number
-  nav: number
-  units: number
-  reference: string
-  notes: string
-  createdAt?: unknown
 }

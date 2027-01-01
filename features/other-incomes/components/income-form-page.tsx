@@ -1,62 +1,71 @@
-"use client"
+"use client";
 
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useEffect, useMemo } from "react"
-import { useFieldArray, useForm, useWatch } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { ArrowLeftIcon, Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react"
-import { toast } from "sonner"
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ChevronLeft, Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo } from "react";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
 
-import { MemberSelect } from "@/components/member-select"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { toastFirstError } from "@/features/auth/components/auth-form-parts"
-import { useAuthStore } from "@/features/auth/store"
-import { getTodayIsoDate } from "@/features/fds/utils"
+import { AnimatedCollapse } from "@/components/animated-collapse";
+import { FormSelect } from "@/components/form-select";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { toastFirstError } from "@/features/auth/components/auth-form-parts";
+import { useAuthStore } from "@/features/auth/store";
+import { getTodayIsoDate } from "@/features/fds/utils";
 import {
-  SIP_INPUT_CLASS,
-  SIP_SELECT_CLASS,
-  SegmentedToggle,
-  SipField,
-} from "@/features/sips/components/sip-form-ui"
-import { formatInr, formatIsoDate } from "@/lib/format"
-import { useCachedQuery, useRevalidate } from "@/lib/query/hooks"
-import { cn } from "@/lib/utils"
+    SIP_INPUT_CLASS,
+    SegmentedToggle,
+    SipField,
+} from "@/features/sips/components/sip-form-ui";
+import { formatInr, formatIsoDate } from "@/lib/format";
+import { useCachedQuery, useRevalidate } from "@/lib/query/hooks";
+import { cn } from "@/lib/utils";
 import {
-  INCOME_TYPE_OPTIONS,
-  OWNERSHIP_OPTIONS,
-  otherIncomeSchema,
-  type OtherIncomeFormInput,
-} from "../schemas"
+    INCOME_TYPE_OPTIONS,
+    OWNERSHIP_OPTIONS,
+    otherIncomeSchema,
+    type OtherIncomeFormInput,
+} from "../schemas";
 import {
-  createOtherIncome,
-  fetchOtherIncomeById,
-  updateOtherIncome,
-} from "../service"
-import type { IncomeMode, OtherIncomeAsset, OwnershipType } from "../types"
-import { getAgreementDates, toIncomeFormValues } from "../utils"
-import { IncomeArrangementSection } from "./income-form-sections"
+    createOtherIncome,
+    fetchOtherIncomeById,
+    updateOtherIncome,
+} from "../service";
+import type { IncomeMode, OtherIncomeAsset, OwnershipType } from "../types";
+import {
+    getAgreementEndDate,
+    getEqualOwnerShares,
+    hasIncomeAssetChanges,
+    rebalanceOwnerShares,
+    toIncomeFormValues,
+} from "../utils";
+import {
+  AgreementSection,
+  IncomeArrangementSection,
+} from "./income-form-sections";
 
 /** Full-page form used for both creating (`/new`) and editing (`/[assetId]/edit`) income assets. */
 export function IncomeFormPage({ assetId }: { assetId?: string }) {
-  const uid = useAuthStore((state) => state.user?.uid ?? "")
-  const router = useRouter()
-  const revalidate = useRevalidate()
-  const isEditing = Boolean(assetId)
+  const uid = useAuthStore((state) => state.user?.uid ?? "");
+  const router = useRouter();
+  const revalidate = useRevalidate();
+  const isEditing = Boolean(assetId);
 
   const detailKey = useMemo(
     () => ["other_income_detail", uid, assetId ?? ""] as const,
-    [uid, assetId]
-  )
+    [uid, assetId],
+  );
   const assetQuery = useCachedQuery(
     detailKey,
     () => fetchOtherIncomeById(uid, assetId ?? ""),
-    { enabled: Boolean(uid && assetId) }
-  )
+    { enabled: Boolean(uid && assetId) },
+  );
   const existingAsset: OtherIncomeAsset | null = isEditing
     ? (assetQuery.data ?? null)
-    : null
+    : null;
 
   const {
     register,
@@ -64,48 +73,47 @@ export function IncomeFormPage({ assetId }: { assetId?: string }) {
     control,
     reset,
     setValue,
-    formState: { isSubmitting },
+    getValues,
+    formState: { isSubmitting, isDirty },
   } = useForm<OtherIncomeFormInput>({
     resolver: zodResolver(otherIncomeSchema),
     defaultValues: toIncomeFormValues(existingAsset),
-  })
+  });
 
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, replace } = useFieldArray({
     control,
     name: "jointHolders",
-  })
+  });
 
   useEffect(() => {
     if (isEditing && existingAsset) {
-      reset(toIncomeFormValues(existingAsset))
+      reset(toIncomeFormValues(existingAsset));
     }
-  }, [isEditing, existingAsset, reset])
+  }, [isEditing, existingAsset, reset]);
 
-  const isOnRent = useWatch({ control, name: "isOnRent" }) ?? false
-  const hasIncome = useWatch({ control, name: "hasIncome" }) ?? false
-  const incomeMode = useWatch({ control, name: "incomeMode" }) ?? "none"
-  const agreementMade = useWatch({ control, name: "agreementMade" }) ?? false
-  const agreementStartDate = useWatch({ control, name: "agreementStartDate" })
+  const isOnRent = useWatch({ control, name: "isOnRent" }) ?? false;
+  const incomeMode = useWatch({ control, name: "incomeMode" }) ?? "none";
+  const agreementMade = useWatch({ control, name: "agreementMade" }) ?? false;
+  const agreementStartDate = useWatch({ control, name: "agreementStartDate" });
   const agreementPeriodMonths = useWatch({
     control,
     name: "agreementPeriodMonths",
   })
-  const remindAfterMonths = useWatch({ control, name: "remindAfterMonths" })
   const depositTaken = useWatch({ control, name: "depositTaken" }) ?? 0
   const ownershipType = useWatch({ control, name: "ownershipType" }) ?? "single"
-  const mySharePercent = useWatch({ control, name: "mySharePercent" }) ?? 100
   const jointHolders = useWatch({ control, name: "jointHolders" }) ?? []
   const recurringIncome = useWatch({ control, name: "recurringIncome" }) ?? 0
   const lumpSumAmount = useWatch({ control, name: "lumpSumAmount" }) ?? 0
 
-  const jointSum = jointHolders.reduce(
-    (sum, holder) =>
-      sum + (Number.isFinite(holder?.sharePercent) ? holder.sharePercent : 0),
-    0
-  )
-  const shareTotal = Number(
-    ((Number.isFinite(mySharePercent) ? mySharePercent : 0) + jointSum).toFixed(2)
-  )
+  const jointSum = Number(
+    jointHolders
+      .reduce(
+        (sum, holder) =>
+          sum + (Number.isFinite(holder?.sharePercent) ? holder.sharePercent : 0),
+        0,
+      )
+      .toFixed(2),
+  );
   const expectedAmount =
     incomeMode === "recurring"
       ? Number.isFinite(recurringIncome)
@@ -115,121 +123,162 @@ export function IncomeFormPage({ assetId }: { assetId?: string }) {
         ? Number.isFinite(lumpSumAmount)
           ? lumpSumAmount
           : 0
-        : 0
-  const myShareAmount =
-    (expectedAmount * (ownershipType === "joint" ? mySharePercent : 100)) / 100
-  const { endDate, reminderDate } = getAgreementDates({
+        : 0;
+  const endDate = getAgreementEndDate({
     agreementMade: isOnRent && agreementMade,
     agreementStartDate: agreementStartDate ?? null,
     agreementPeriodMonths: agreementPeriodMonths ?? null,
-    remindAfterMonths: remindAfterMonths ?? null,
   })
 
   const handleToggleRent = () => {
-    const next = !isOnRent
-    setValue("isOnRent", next, { shouldDirty: true })
+    const next = !isOnRent;
+    setValue("isOnRent", next, { shouldDirty: true });
     if (!next) {
-      setValue("hasIncome", false)
-      setValue("incomeMode", "none")
-      setValue("agreementMade", false)
-      setValue("depositTaken", 0)
-    } else if (!hasIncome) {
-      setValue("hasIncome", true)
-      setValue("incomeMode", "recurring")
-      setValue("frequency", "monthly")
-      setValue("incomeDay", 5)
-    }
-  }
-
-  const handleToggleIncome = () => {
-    const next = !hasIncome
-    setValue("hasIncome", next, { shouldDirty: true })
-    if (next) {
-      setValue("incomeMode", "recurring")
-      setValue("frequency", "monthly")
-      setValue("incomeDay", 5)
+      setValue("hasIncome", false);
+      setValue("incomeMode", "none");
+      setValue("agreementMade", false);
+      setValue("agreementStartDate", null);
+      setValue("agreementPeriodMonths", null);
+      setValue("depositTaken", 0);
     } else {
-      setValue("incomeMode", "none")
-      setValue("recurringIncome", null)
-      setValue("incomeDay", null)
-      setValue("frequency", null)
-      setValue("lumpSumAmount", null)
-      setValue("lumpSumDate", null)
+      setValue("hasIncome", true);
+      setValue("incomeMode", "recurring");
+      setValue("frequency", "monthly");
+      setValue("incomeTiming", "start");
+      setValue("incomeDay", null);
     }
-  }
+  };
 
   const handleModeChange = (mode: Exclude<IncomeMode, "none">) => {
-    setValue("incomeMode", mode, { shouldDirty: true })
+    setValue("incomeMode", mode, { shouldDirty: true });
     if (mode === "recurring") {
-      setValue("lumpSumAmount", null)
-      setValue("lumpSumDate", null)
-      setValue("frequency", "monthly")
-      setValue("incomeDay", 5)
+      setValue("lumpSumAmount", null);
+      setValue("lumpSumDate", null);
+      setValue("frequency", "monthly");
+      setValue("incomeTiming", "start");
+      setValue("incomeDay", null);
     } else {
-      setValue("recurringIncome", null)
-      setValue("incomeDay", null)
-      setValue("frequency", null)
+      setValue("recurringIncome", null);
+      setValue("incomeTiming", null);
+      setValue("incomeDay", null);
+      setValue("frequency", null);
     }
-  }
+  };
 
   const handleToggleAgreement = () => {
-    const next = !agreementMade
-    setValue("agreementMade", next, { shouldDirty: true })
+    const next = !agreementMade;
+    setValue("agreementMade", next, { shouldDirty: true });
     if (next) {
-      setValue("agreementStartDate", getTodayIsoDate())
-      setValue("agreementPeriodMonths", 11)
+      setValue("agreementStartDate", getTodayIsoDate());
+      setValue("agreementPeriodMonths", 11);
     } else {
       setValue("agreementStartDate", null)
       setValue("agreementPeriodMonths", null)
-      setValue("remindAfterMonths", null)
     }
-  }
+  };
 
   const handleOwnershipChange = (next: OwnershipType) => {
-    setValue("ownershipType", next, { shouldDirty: true })
+    setValue("ownershipType", next, { shouldDirty: true });
+    setValue("mySharePercent", 100);
     if (next === "single") {
-      setValue("mySharePercent", 100)
-      replace([])
+      replace([]);
     } else if (fields.length === 0) {
-      setValue("mySharePercent", 50)
-      append({ name: "", sharePercent: 50 })
+      replace([
+        { name: "", sharePercent: 50 },
+        { name: "", sharePercent: 50 },
+      ]);
     }
-  }
+  };
 
-  const backHref = isEditing ? `/other-incomes/${assetId}` : "/other-incomes"
+  /** Re-applies an equal 100% split across all owners while preserving names. */
+  const applyEqualSplit = (
+    nextHolders: { name: string; sharePercent: number }[],
+  ) => {
+    const shares = getEqualOwnerShares(nextHolders.length);
+    replace(
+      nextHolders.map((holder, idx) => ({
+        ...holder,
+        sharePercent: shares[idx] ?? 0,
+      })),
+    );
+  };
+
+  /** Appends an owner and splits ownership equally across all owners. */
+  const handleAddHolder = () => {
+    const current = getValues("jointHolders") ?? [];
+    applyEqualSplit([...current, { name: "", sharePercent: 0 }]);
+  };
+
+  /** Removes an owner, switches to Single if none remain, or re-splits remaining owners equally. */
+  const handleRemoveHolder = (index: number) => {
+    const current = getValues("jointHolders") ?? [];
+    const remaining = current.filter((_, idx) => idx !== index);
+    if (remaining.length === 0) {
+      setValue("ownershipType", "single", { shouldDirty: true });
+      setValue("mySharePercent", 100);
+      replace([]);
+      return;
+    }
+    applyEqualSplit(remaining);
+  };
+
+  /** Auto-adjusts the other owners' percentages so the split always totals 100%. */
+  const handleShareChange = (index: number, rawValue: number) => {
+    if (!Number.isFinite(rawValue)) return;
+    const current = getValues("jointHolders") ?? [];
+    const nextShares = rebalanceOwnerShares(current.length, index, rawValue);
+    nextShares.forEach((share, idx) => {
+      if (idx === index && rawValue === share) return;
+      setValue(`jointHolders.${idx}.sharePercent`, share, {
+        shouldDirty: true,
+      });
+    });
+  };
+
+  const backHref = isEditing ? `/other-incomes/${assetId}` : "/other-incomes";
+
+  /** Resets all form fields and joint holders back to initial defaults. */
+  const handleReset = () => {
+    reset(toIncomeFormValues(existingAsset));
+  };
 
   const onSubmit = async (values: OtherIncomeFormInput) => {
     try {
       if (existingAsset) {
-        await updateOtherIncome(uid, existingAsset, values)
-        toast.success("Asset updated")
+        if (!hasIncomeAssetChanges(existingAsset, values)) {
+          toast.info("No changes to save");
+          reset(toIncomeFormValues(existingAsset));
+          return;
+        }
+        await updateOtherIncome(uid, existingAsset, values);
+        toast.success("Asset updated");
         await Promise.all([
           revalidate(["other_incomes", uid]),
           revalidate(detailKey),
-        ])
-        router.push(`/other-incomes/${existingAsset.id}`)
+        ]);
+        router.push(`/other-incomes/${existingAsset.id}`);
       } else {
-        const newId = await createOtherIncome(uid, values)
-        toast.success("Asset added")
-        await revalidate(["other_incomes", uid])
-        router.push(`/other-incomes/${newId}`)
+        const newId = await createOtherIncome(uid, values);
+        toast.success("Asset added");
+        await revalidate(["other_incomes", uid]);
+        router.push(`/other-incomes/${newId}`);
       }
     } catch {
       toast.error(
         isEditing
           ? "Could not update asset. Please try again"
-          : "Could not add asset. Please try again"
-      )
+          : "Could not add asset. Please try again",
+      );
     }
-  }
+  };
 
   if (isEditing && assetQuery.isLoading) {
     return (
       <div className="flex flex-col gap-5">
-        <div className="h-10 w-36 rounded-2xl bg-card" />
-        <div className="h-80 rounded-3xl bg-card" />
+        <div className="bg-card h-10 w-36 rounded-2xl" />
+        <div className="bg-card h-80 rounded-3xl" />
       </div>
-    )
+    );
   }
 
   if (isEditing && !assetQuery.isLoading && !existingAsset) {
@@ -237,16 +286,16 @@ export function IncomeFormPage({ assetId }: { assetId?: string }) {
       <div className="flex flex-col gap-5">
         <Link
           href="/other-incomes"
-          className="inline-flex h-10 w-fit items-center gap-2 rounded-2xl bg-card px-4 font-display text-sm font-medium text-foreground hover:bg-muted"
+          className="bg-card font-display text-foreground hover:bg-muted focus-visible:outline-primary inline-flex h-10 w-fit shrink-0 items-center gap-1.5 rounded-2xl px-3.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          <ArrowLeftIcon className="size-4" strokeWidth={1.75} />
-          Back to assets
+          <ChevronLeft className="size-4 shrink-0" strokeWidth={1.75} />
+          <span className="translate-y-[0.06em] leading-none">Back</span>
         </Link>
-        <div className="rounded-3xl bg-card p-12 text-center">
+        <div className="bg-card rounded-3xl p-12 text-center">
           <p className="subtext">Asset not found or removed</p>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -258,20 +307,20 @@ export function IncomeFormPage({ assetId }: { assetId?: string }) {
       <div className="flex items-center justify-between gap-3">
         <Link
           href={backHref}
-          className="inline-flex h-10 items-center gap-2 rounded-2xl bg-card px-4 font-display text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="bg-card font-display text-foreground hover:bg-muted focus-visible:outline-primary inline-flex h-10 w-fit shrink-0 items-center gap-1.5 rounded-2xl px-3.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          <ArrowLeftIcon className="size-4" strokeWidth={1.75} />
-          {isEditing ? "Back to history" : "Back to assets"}
+          <ChevronLeft className="size-4 shrink-0" strokeWidth={1.75} />
+          <span className="translate-y-[0.06em] leading-none">Back</span>
         </Link>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        <div className="flex flex-col gap-5 lg:col-span-8">
-          <section className="flex flex-col gap-4 rounded-3xl bg-card p-5 md:p-6">
-            <h2 className="header-text text-base text-foreground">
+        <div className="flex flex-col lg:col-span-8">
+          <section className="bg-card flex flex-col gap-4 rounded-3xl p-5 md:p-6">
+            <h2 className="header-text text-foreground text-base">
               Asset details
             </h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_11rem]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <SipField id="inc-name" label="Asset name" required>
                 <Input
                   id="inc-name"
@@ -281,17 +330,18 @@ export function IncomeFormPage({ assetId }: { assetId?: string }) {
                 />
               </SipField>
               <SipField id="inc-type" label="Type" required>
-                <select
-                  id="inc-type"
-                  className={SIP_SELECT_CLASS}
-                  {...register("type")}
-                >
-                  {INCOME_TYPE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                <Controller
+                  control={control}
+                  name="type"
+                  render={({ field }) => (
+                    <FormSelect
+                      id="inc-type"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      options={INCOME_TYPE_OPTIONS}
+                    />
+                  )}
+                />
               </SipField>
             </div>
             <SipField id="inc-address" label="Address">
@@ -304,207 +354,192 @@ export function IncomeFormPage({ assetId }: { assetId?: string }) {
             </SipField>
           </section>
 
-          <div className="rounded-3xl bg-card p-5 md:p-6">
+          <div className="bg-card mt-5 rounded-3xl p-5 md:p-6">
             <IncomeArrangementSection
               register={register}
+              control={control}
+              setValue={setValue}
               isOnRent={isOnRent}
-              hasIncome={hasIncome}
               incomeMode={incomeMode}
-              agreementMade={agreementMade}
-              mySharePercent={mySharePercent}
-              isJoint={ownershipType === "joint"}
-              expectedAmount={expectedAmount}
               onToggleRent={handleToggleRent}
-              onToggleIncome={handleToggleIncome}
               onModeChange={handleModeChange}
-              onToggleAgreement={handleToggleAgreement}
             />
           </div>
 
-          <section className="flex flex-col gap-4 rounded-3xl bg-card p-5 md:p-6">
-            <h2 className="header-text text-base text-foreground">Ownership</h2>
-            <SegmentedToggle
-              options={OWNERSHIP_OPTIONS}
-              value={ownershipType}
-              onChange={handleOwnershipChange}
-            />
-            {ownershipType === "joint" ? (
-              <div className="flex flex-col gap-3 rounded-2xl bg-muted/40 p-4">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="text-muted-foreground">Share split</span>
-                  <span
-                    className={cn(
-                      "font-display font-medium tabular-nums",
-                      Math.abs(shareTotal - 100) <= 0.01
-                        ? "text-emerald-900 dark:text-primary"
-                        : "text-rose-900 dark:text-tertiary"
-                    )}
-                  >
-                    Total {shareTotal}%
-                  </span>
-                </div>
-                <SipField id="inc-my-share" label="Your share (%)" required>
-                  <Input
-                    id="inc-my-share"
-                    type="number"
-                    inputMode="decimal"
-                    min="0.01"
-                    max="99.99"
-                    step="0.01"
-                    className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-                    {...register("mySharePercent", { valueAsNumber: true })}
-                  />
-                </SipField>
-                {fields.map((field, index) => (
-                  <div
-                    key={field.id}
-                    className="grid grid-cols-[1fr_6.5rem_2.75rem] items-end gap-2"
-                  >
-                    <SipField
-                      id={`holder-name-${index}`}
-                      label="Joint holder"
-                      required
+          <AnimatedCollapse show={isOnRent}>
+            <div className="pt-5">
+              <AgreementSection
+                register={register}
+                control={control}
+                agreementMade={agreementMade}
+                onToggleAgreement={handleToggleAgreement}
+              />
+            </div>
+          </AnimatedCollapse>
+
+          <section className="bg-card mt-5 flex flex-col rounded-3xl p-5 md:p-6">
+            <h2 className="header-text text-foreground mb-4 text-base">
+              Ownership
+            </h2>
+            <div className="grid grid-cols-1 items-end gap-x-3 sm:grid-cols-2">
+              <SipField label="Ownership type" required>
+                <SegmentedToggle
+                  options={OWNERSHIP_OPTIONS}
+                  value={ownershipType}
+                  onChange={handleOwnershipChange}
+                />
+              </SipField>
+            </div>
+            <AnimatedCollapse show={ownershipType === "joint"}>
+              <div className="pt-4">
+                <div className="bg-muted/40 flex flex-col gap-3 rounded-2xl p-4">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-muted-foreground">Share split</span>
+                    <span
+                      className={cn(
+                        "font-display font-medium tabular-nums",
+                        Math.abs(jointSum - 100) <= 0.01
+                          ? "dark:text-primary text-emerald-900"
+                          : "dark:text-tertiary text-rose-900",
+                      )}
                     >
-                      <div className="flex items-center gap-1.5">
+                      Total {jointSum}%
+                    </span>
+                  </div>
+                  {fields.map((field, index) => (
+                    <div
+                      key={field.id}
+                      className="grid grid-cols-[1fr_6.5rem_2.75rem] items-end gap-2"
+                    >
+                      <SipField
+                        id={`holder-name-${index}`}
+                        label={`Owner ${index + 1}`}
+                        required
+                      >
                         <Input
                           id={`holder-name-${index}`}
-                          placeholder="Holder name"
+                          placeholder="Owner name"
                           className={SIP_INPUT_CLASS}
-                          {...register(`jointHolders.${index}.name`, {
-                            onChange: () => {
-                              setValue(`jointHolders.${index}.memberId`, null, {
-                                shouldDirty: true,
-                              })
+                          {...register(`jointHolders.${index}.name`)}
+                        />
+                      </SipField>
+                      <SipField id={`holder-pct-${index}`} label="%" required>
+                        <Input
+                          id={`holder-pct-${index}`}
+                          type="number"
+                          inputMode="decimal"
+                          min="0.01"
+                          max="100"
+                          step="0.01"
+                          placeholder="50"
+                          className={cn(SIP_INPUT_CLASS, "tabular-nums")}
+                          {...register(`jointHolders.${index}.sharePercent`, {
+                            valueAsNumber: true,
+                            onChange: (event) => {
+                              handleShareChange(
+                                index,
+                                event.target.valueAsNumber,
+                              );
                             },
                           })}
                         />
-                        <MemberSelect
-                          uid={uid}
-                          compact
-                          memberId={jointHolders[index]?.memberId ?? null}
-                          fallbackName={jointHolders[index]?.name ?? ""}
-                          placeholder="Pick saved member"
-                          onChange={({ memberId, memberName }) => {
-                            setValue(`jointHolders.${index}.memberId`, memberId, {
-                              shouldDirty: true,
-                            })
-                            setValue(`jointHolders.${index}.name`, memberName, {
-                              shouldDirty: true,
-                            })
-                          }}
-                        />
-                      </div>
-                    </SipField>
-                    <SipField id={`holder-pct-${index}`} label="%" required>
-                      <Input
-                        id={`holder-pct-${index}`}
-                        type="number"
-                        inputMode="decimal"
-                        min="0.01"
-                        max="99.99"
-                        step="0.01"
-                        placeholder="50"
-                        className={cn(SIP_INPUT_CLASS, "tabular-nums")}
-                        {...register(`jointHolders.${index}.sharePercent`, {
-                          valueAsNumber: true,
-                        })}
-                      />
-                    </SipField>
+                      </SipField>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Remove owner"
+                        onClick={() => handleRemoveHolder(index)}
+                        className="bg-muted/60 text-muted-foreground hover:text-destructive size-11 rounded-2xl"
+                      >
+                        <Trash2Icon className="size-4" strokeWidth={1.75} />
+                      </Button>
+                    </div>
+                  ))}
+                  {fields.length < 10 ? (
                     <Button
                       type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Remove holder"
-                      onClick={() => remove(index)}
-                      className="size-11 rounded-2xl bg-muted/60 text-muted-foreground hover:text-destructive"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleAddHolder}
+                      className="self-start rounded-xl"
                     >
-                      <Trash2Icon className="size-4" strokeWidth={1.75} />
+                      <PlusIcon className="size-3.5 shrink-0" strokeWidth={2} />
+                      <span className="translate-y-[0.06em] leading-none">
+                        Add owner
+                      </span>
                     </Button>
-                  </div>
-                ))}
-                {fields.length < 10 ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => append({ memberId: null, name: "", sharePercent: 0 })}
-                    className="self-start rounded-xl"
-                  >
-                    <PlusIcon className="size-3.5" strokeWidth={2} />
-                    Add holder
-                  </Button>
-                ) : null}
+                  ) : null}
+                </div>
               </div>
-            ) : null}
+            </AnimatedCollapse>
           </section>
         </div>
 
-        <aside className="flex flex-col gap-4 rounded-3xl bg-card p-5 lg:sticky lg:top-6 lg:col-span-4 md:p-6">
-          <h2 className="header-text text-base text-foreground">Summary</h2>
-          <dl className="flex flex-col gap-3 text-sm">
+        <aside className="bg-card flex flex-col gap-4 rounded-3xl p-5 md:p-6 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
+          <h2 className="header-text text-foreground text-base">Summary</h2>
+          <dl className="flex flex-col text-sm">
             <div className="flex items-center justify-between gap-3">
               <dt className="text-muted-foreground">Status</dt>
-              <dd className="font-medium text-foreground">
+              <dd className="text-foreground font-medium">
                 {isOnRent ? "On rent / lent" : "Empty"}
               </dd>
             </div>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3 pt-3">
               <dt className="text-muted-foreground">Payment type</dt>
-              <dd className="font-medium text-foreground">
-                {!isOnRent || !hasIncome
+              <dd className="text-foreground font-medium">
+                {!isOnRent
                   ? "None"
                   : incomeMode === "recurring"
                     ? "Repeating"
                     : "Single payment"}
               </dd>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-muted-foreground">Your share</dt>
-              <dd className="font-display font-medium text-foreground tabular-nums">
-                {expectedAmount > 0 ? formatInr(myShareAmount, true) : "—"}
+            <div className="flex items-center justify-between gap-3 pt-3">
+              <dt className="text-muted-foreground">Expected amount</dt>
+              <dd className="font-display text-foreground font-medium tabular-nums">
+                {isOnRent ? formatInr(expectedAmount, true) : "—"}
               </dd>
             </div>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3 pt-3">
               <dt className="text-muted-foreground">Deposit taken</dt>
-              <dd className="font-display font-medium text-foreground tabular-nums">
+              <dd className="font-display text-foreground font-medium tabular-nums">
                 {formatInr(Number.isFinite(depositTaken) ? depositTaken : 0)}
               </dd>
             </div>
-            {endDate ? (
-              <div className="flex items-center justify-between gap-3">
+            <AnimatedCollapse show={Boolean(endDate)}>
+              <div className="flex items-center justify-between gap-3 pt-3">
                 <dt className="text-muted-foreground">Agreement ends</dt>
-                <dd className="font-display text-xs font-medium text-foreground tabular-nums">
-                  {formatIsoDate(endDate)}
+                <dd className="font-display text-foreground text-xs font-medium tabular-nums">
+                  {endDate ? formatIsoDate(endDate) : ""}
                 </dd>
               </div>
-            ) : null}
-            {reminderDate ? (
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted-foreground">Reminder date</dt>
-                <dd className="font-display text-xs font-medium text-foreground tabular-nums">
-                  {formatIsoDate(reminderDate)}
-                </dd>
-              </div>
-            ) : null}
+            </AnimatedCollapse>
           </dl>
 
-          <div className="flex flex-col gap-2 pt-2">
+          <div className="grid grid-cols-2 gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSubmitting || !isDirty}
+              onClick={handleReset}
+              className="w-full px-4"
+            >
+              Reset
+            </Button>
             <Button
               type="submit"
-              disabled={isSubmitting}
-              className="w-full bg-foreground text-background hover:bg-foreground/90"
+              disabled={isSubmitting || (isEditing && !isDirty)}
+              className="bg-foreground text-background hover:bg-foreground/90 w-full px-4"
             >
               {isSubmitting ? (
                 <Loader2Icon className="size-4 animate-spin" />
               ) : null}
-              {isEditing ? "Save changes" : "Save & view history"}
-            </Button>
-            <Button type="button" variant="outline" asChild className="w-full">
-              <Link href={backHref}>Cancel</Link>
+              {isEditing ? "Save changes" : "Save asset"}
             </Button>
           </div>
         </aside>
       </div>
     </form>
-  )
+  );
 }

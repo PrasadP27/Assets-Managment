@@ -38,8 +38,6 @@ import {
 import { DeleteSipDialog, type DeleteSipTarget } from "./delete-sip-dialog"
 import { MfCard } from "./mf-card"
 import { MfFormDialog } from "./mf-form-dialog"
-import { MfHistoryDialog } from "./mf-history-dialog"
-import { MfTransactionDialog } from "./mf-transaction-dialog"
 import { RdCard } from "./rd-card"
 import { RdFormDialog } from "./rd-form-dialog"
 import { SipDetailsDialog } from "./sip-details-dialog"
@@ -81,8 +79,6 @@ export function SipsView() {
   const [editingRd, setEditingRd] = useState<RdRecord | null>(null)
   const [isMfOpen, setIsMfOpen] = useState(false)
   const [editingMf, setEditingMf] = useState<MutualFund | null>(null)
-  const [txTarget, setTxTarget] = useState<MutualFund | null>(null)
-  const [historyTarget, setHistoryTarget] = useState<MutualFund | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<DeleteSipTarget | null>(null)
 
   const rdList = rdQuery.data ?? []
@@ -131,13 +127,6 @@ export function SipsView() {
 
   const handleRdSaved = useCallback(() => void revalidate(rdKey), [revalidate, rdKey])
   const handleMfSaved = useCallback(() => void revalidate(mfKey), [revalidate, mfKey])
-  const handleTxSaved = useCallback(
-    (mfId: string) => {
-      void revalidate(mfKey)
-      void revalidate(["mf_transactions", uid, mfId] as const)
-    },
-    [revalidate, mfKey, uid]
-  )
 
   const segmentItems = useMemo(
     () => [
@@ -264,7 +253,7 @@ export function SipsView() {
       {!isError && isLoading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="h-48 rounded-3xl bg-card" />
+            <div key={idx} className="h-44 rounded-3xl bg-card" />
           ))}
         </div>
       ) : null}
@@ -288,8 +277,6 @@ export function SipsView() {
                 mf={item.data}
                 banks={banks}
                 onSelect={(mf) => setSelectedItem({ kind: "mf", data: mf })}
-                onLogTx={setTxTarget}
-                onViewHistory={setHistoryTarget}
                 onEdit={(mf) => {
                   setEditingMf(mf)
                   setIsMfOpen(true)
@@ -394,24 +381,6 @@ export function SipsView() {
         uid={uid}
         mf={editingMf}
         onSaved={handleMfSaved}
-      />
-
-      <MfTransactionDialog
-        mf={txTarget}
-        uid={uid}
-        onOpenChange={(open) => {
-          if (!open) setTxTarget(null)
-        }}
-        onSaved={handleTxSaved}
-      />
-
-      <MfHistoryDialog
-        mf={historyTarget}
-        uid={uid}
-        onOpenChange={(open) => {
-          if (!open) setHistoryTarget(null)
-        }}
-        onLogTx={setTxTarget}
       />
 
       <DeleteSipDialog

@@ -10,8 +10,13 @@ import {
   updateDoc,
 } from "firebase/firestore"
 import { getFirebaseDb } from "@/lib/firebase/client"
+import type { StockQuoteRequest } from "@/lib/market-data/types"
 import type { ShareFormInput } from "./schemas"
-import type { ShareHolding } from "./types"
+import type {
+  ShareHolding,
+  SharePricesResponse,
+  StockCatalogEntry,
+} from "./types"
 import { buildSharePayload, mergeShareLot } from "./utils"
 
 /** Returns the Firestore collection reference for a user's shares. */
@@ -76,4 +81,35 @@ export async function mergeIntoExistingShare(
 /** Deletes a share document under `users/{uid}/shares/{shareId}`. */
 export async function deleteShare(uid: string, shareId: string): Promise<void> {
   await deleteDoc(doc(getFirebaseDb(), "users", uid, "shares", shareId))
+}
+
+/** Fetches cached or refreshed equity quotes from the server route handler. */
+export async function fetchShareQuotes(
+  requests: StockQuoteRequest[],
+  force = false
+): Promise<SharePricesResponse> {
+  const response = await fetch("/api/shares/prices", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ requests, force }),
+  })
+  if (!response.ok) {
+    const errorBody = (await response.json().catch(() => null)) as {
+      error?: string
+    } | null
+    throw new Error(errorBody?.error || "Could not fetch stock prices")
+  }
+  return (await response.json()) as SharePricesResponse
+}
+
+/** Loads the static NSE/BSE equity scrip catalog from `public/data/stocks.json`. */
+export async function fetchStockCatalog(): Promise<StockCatalogEntry[]> {
+  const response = await fetch("/data/stocks.json")
+  if (!response.ok) {
+    throw new Error("Could not load stock catalog")
+  }
+  const rows = (await response.json()) as Array<
+    [string, string | null, string | null]
+  >
+  return rows.map(([name, nse, bse]) => ({ name, nse, bse }))
 }

@@ -11,9 +11,6 @@ export default async function Page({
   const { assetId } = await params
   return (
     <div className="flex flex-1 flex-col gap-6 px-4 pt-2 pb-6 md:px-6 lg:px-8 lg:pb-8">
-      <p className="subtext">
-        Update asset details, rent terms, agreement, deposit, or ownership split
-      </p>
       <IncomeFormPage assetId={assetId} />
     </div>
   )

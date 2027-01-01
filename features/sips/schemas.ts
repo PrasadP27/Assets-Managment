@@ -4,7 +4,6 @@ import type {
   MfPlanType,
   MfSipFrequency,
   MfSipStatus,
-  MfTransactionType,
 } from "./types"
 
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/
@@ -42,21 +41,6 @@ export const MF_STATUS_OPTIONS: { value: MfSipStatus; label: string }[] = [
   { value: "completed", label: "Completed" },
 ]
 
-export const MF_TX_TYPE_OPTIONS: {
-  value: MfTransactionType
-  label: string
-}[] = [
-  { value: "purchase", label: "Purchase" },
-  { value: "additional_purchase", label: "Additional purchase" },
-  { value: "redemption", label: "Redemption" },
-]
-
-export const MF_TX_TYPE_LABELS: Record<MfTransactionType, string> = {
-  purchase: "Purchase",
-  additional_purchase: "Additional purchase",
-  redemption: "Redemption",
-}
-
 export const rdSchema = z
   .object({
     bankId: z.string().nullable().optional(),
@@ -92,31 +76,6 @@ export const rdSchema = z
       })
     }
   })
-
-export const mfTransactionSchema = z.object({
-  type: z.enum(["purchase", "additional_purchase", "redemption"]),
-  date: z.string().regex(ISO_DATE_REGEX, "Select a valid transaction date"),
-  amount: z
-    .number({ error: "Enter a valid transaction amount" })
-    .finite("Enter a valid transaction amount")
-    .positive("Transaction amount must be greater than 0")
-    .max(1_000_000_000, "Transaction amount is too large"),
-  nav: z
-    .number({ error: "Enter a valid NAV" })
-    .finite("Enter a valid NAV")
-    .positive("NAV must be greater than 0")
-    .max(10_000_000, "NAV is too large"),
-  units: z
-    .number({ error: "Enter valid units" })
-    .finite("Enter valid units")
-    .positive("Units must be greater than 0")
-    .max(1_000_000_000, "Units value is too large"),
-  reference: z
-    .string()
-    .trim()
-    .max(80, "Reference must be 80 characters or fewer"),
-  notes: z.string().trim().max(300, "Notes must be 300 characters or fewer"),
-})
 
 const optionalPositive = (label: string, max: number) =>
   z
@@ -165,16 +124,6 @@ export const mutualFundSchema = z
     investmentDate: z.string().nullable().optional(),
     purchaseNav: optionalPositive("purchase NAV", 10_000_000),
     unitsPurchased: optionalPositive("units purchased", 1_000_000_000),
-    logInitialTx: z.boolean().optional(),
-    txType: z
-      .enum(["purchase", "additional_purchase", "redemption"])
-      .optional(),
-    txDate: z.string().optional(),
-    txAmount: z.number().finite().positive().max(1_000_000_000).optional(),
-    txNav: z.number().finite().positive().max(10_000_000).optional(),
-    txUnits: z.number().finite().positive().max(1_000_000_000).optional(),
-    txReference: z.string().trim().max(80).optional(),
-    txNotes: z.string().trim().max(300).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.investmentType === "sip") {
@@ -230,46 +179,7 @@ export const mutualFundSchema = z
         })
       }
     }
-
-    if (data.logInitialTx) {
-      if (!data.txType) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["txType"],
-          message: "Select a transaction type",
-        })
-      }
-      if (!data.txDate || !ISO_DATE_REGEX.test(data.txDate)) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["txDate"],
-          message: "Select a valid transaction date",
-        })
-      }
-      if (!data.txAmount) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["txAmount"],
-          message: "Enter a transaction amount",
-        })
-      }
-      if (!data.txNav) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["txNav"],
-          message: "Enter a transaction NAV",
-        })
-      }
-      if (!data.txUnits) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["txUnits"],
-          message: "Enter transaction units",
-        })
-      }
-    }
   })
 
 export type RdFormInput = z.infer<typeof rdSchema>
 export type MutualFundFormInput = z.infer<typeof mutualFundSchema>
-export type MfTransactionFormInput = z.infer<typeof mfTransactionSchema>

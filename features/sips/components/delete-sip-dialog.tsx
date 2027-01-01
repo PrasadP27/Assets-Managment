@@ -70,9 +70,7 @@ export function DeleteSipDialog({
             {target?.kind === "rd" ? "Delete RD" : "Delete mutual fund"}
           </DialogTitle>
           <DialogDescription>
-            {target?.kind === "mf"
-              ? `Permanently delete ${label} and all logged transactions? This cannot be undone.`
-              : `Permanently delete ${label}? This action cannot be undone.`}
+            {`Permanently delete ${label}? This action cannot be undone.`}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

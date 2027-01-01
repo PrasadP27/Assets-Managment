@@ -23,7 +23,7 @@ interface DeleteIncomeDialogProps {
   onDeleted: () => void
 }
 
-/** Confirmation dialog before permanently deleting an asset and its income logs. */
+/** Confirmation dialog before permanently deleting an asset. */
 export function DeleteIncomeDialog({
   asset,
   uid,
@@ -54,7 +54,7 @@ export function DeleteIncomeDialog({
           <DialogTitle>Delete asset</DialogTitle>
           <DialogDescription>
             {asset
-              ? `Permanently delete ${asset.name} and all income logs? This cannot be undone.`
+              ? `Permanently delete ${asset.name}? This cannot be undone.`
               : "This action cannot be undone."}
           </DialogDescription>
         </DialogHeader>

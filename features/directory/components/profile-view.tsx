@@ -14,10 +14,11 @@ import {
 import { useAuthStore } from "@/features/auth/store"
 import { maskAmount, usePrivacyStore } from "@/lib/privacy-store"
 import { cn } from "@/lib/utils"
-import { useBanks, useMembers } from "../hooks"
+import { useBanks, useBrokers, useMembers } from "../hooks"
 import { MEMBER_RELATION_LABELS } from "../schemas"
-import type { BankAccount, DirectoryTab, Member } from "../types"
+import type { BankAccount, Broker, DirectoryTab, Member } from "../types"
 import { BankFormDialog } from "./bank-form-dialog"
+import { BrokerFormDialog } from "./broker-form-dialog"
 import {
   DeleteDirectoryDialog,
   type DeleteDirectoryTarget,
@@ -66,43 +67,57 @@ export function ProfileView() {
   const showAmounts = usePrivacyStore((state) => state.showAmounts)
   const membersQuery = useMembers(uid)
   const banksQuery = useBanks(uid)
+  const brokersQuery = useBrokers(uid)
 
   const [tab, setTab] = useState<DirectoryTab>("members")
   const [isMemberOpen, setIsMemberOpen] = useState(false)
   const [editingMember, setEditingMember] = useState<Member | null>(null)
   const [isBankOpen, setIsBankOpen] = useState(false)
   const [editingBank, setEditingBank] = useState<BankAccount | null>(null)
+  const [isBrokerOpen, setIsBrokerOpen] = useState(false)
+  const [editingBroker, setEditingBroker] = useState<Broker | null>(null)
   const [deleteTarget, setDeleteTarget] =
     useState<DeleteDirectoryTarget | null>(null)
 
   const members = membersQuery.members
   const banks = banksQuery.banks
+  const brokers = brokersQuery.brokers
   const isMembersTab = tab === "members"
+  const isBanksTab = tab === "banks"
+  const isBrokersTab = tab === "brokers"
   const isLoading = isMembersTab
     ? membersQuery.isLoading
-    : banksQuery.isLoading
+    : isBanksTab
+      ? banksQuery.isLoading
+      : brokersQuery.isLoading
   const isRefreshing =
     (membersQuery.isFetching && !membersQuery.isLoading) ||
-    (banksQuery.isFetching && !banksQuery.isLoading)
+    (banksQuery.isFetching && !banksQuery.isLoading) ||
+    (brokersQuery.isFetching && !brokersQuery.isLoading)
 
   const handleRefresh = () => {
     membersQuery.refresh()
     banksQuery.refresh()
+    brokersQuery.refresh()
   }
 
   const handlePrimaryAdd = () => {
     if (isMembersTab) {
       setEditingMember(null)
       setIsMemberOpen(true)
-    } else {
+    } else if (isBanksTab) {
       setEditingBank(null)
       setIsBankOpen(true)
+    } else {
+      setEditingBroker(null)
+      setIsBrokerOpen(true)
     }
   }
 
   const tabs: { value: DirectoryTab; label: string; count: number }[] = [
     { value: "members", label: "Members", count: members.length },
     { value: "banks", label: "Banks", count: banks.length },
+    { value: "brokers", label: "Brokers", count: brokers.length },
   ]
 
   return (
@@ -163,7 +178,11 @@ export function ProfileView() {
           >
             <PlusIcon className="size-4 shrink-0" strokeWidth={2} />
             <span className="leading-none translate-y-[0.06em]">
-              {isMembersTab ? "Add member" : "Add bank"}
+              {isMembersTab
+                ? "Add member"
+                : isBanksTab
+                  ? "Add bank"
+                  : "Add broker"}
             </span>
           </button>
         </div>
@@ -185,10 +204,18 @@ export function ProfileView() {
         </div>
       ) : null}
 
-      {!isLoading && !isMembersTab && banks.length === 0 ? (
+      {!isLoading && isBanksTab && banks.length === 0 ? (
         <div className="rounded-3xl bg-card p-12 text-center">
           <p className="subtext">
             No bank accounts yet. Add one to reuse across FDs and RDs
+          </p>
+        </div>
+      ) : null}
+
+      {!isLoading && isBrokersTab && brokers.length === 0 ? (
+        <div className="rounded-3xl bg-card p-12 text-center">
+          <p className="subtext">
+            No brokers yet. Add a broker and its demat accounts to reuse across Shares
           </p>
         </div>
       ) : null}
@@ -246,7 +273,7 @@ export function ProfileView() {
         </div>
       ) : null}
 
-      {!isLoading && !isMembersTab && banks.length > 0 ? (
+      {!isLoading && isBanksTab && banks.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {banks.map((bank) => (
             <article
@@ -286,6 +313,62 @@ export function ProfileView() {
         </div>
       ) : null}
 
+      {!isLoading && isBrokersTab && brokers.length > 0 ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {brokers.map((broker) => (
+            <article
+              key={broker.id}
+              className="flex flex-col gap-3 rounded-3xl bg-card p-5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="header-text truncate text-base">
+                    {broker.brokerName}
+                  </h3>
+                  <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                    {broker.dematAccounts.length}{" "}
+                    {broker.dematAccounts.length === 1 ? "demat" : "demats"}
+                  </p>
+                </div>
+                <DirectoryCardMenu
+                  label={broker.brokerName}
+                  onEdit={() => {
+                    setEditingBroker(broker)
+                    setIsBrokerOpen(true)
+                  }}
+                  onDelete={() =>
+                    setDeleteTarget({ kind: "broker", item: broker })
+                  }
+                />
+              </div>
+              {broker.dematAccounts.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  {broker.dematAccounts.map((demat) => (
+                    <div
+                      key={demat.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl bg-muted/50 px-3.5 py-2.5 text-xs"
+                    >
+                      <span className="truncate font-medium text-foreground">
+                        {demat.label || "Demat account"}
+                      </span>
+                      <span className="shrink-0 font-display font-medium text-muted-foreground tabular-nums">
+                        {demat.accountNumber
+                          ? maskAmount(demat.accountNumber, showAmounts)
+                          : "—"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="rounded-2xl bg-muted/50 px-3.5 py-2.5 text-xs text-muted-foreground">
+                  No demat accounts yet
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
+      ) : null}
+
       <MemberFormDialog
         open={isMemberOpen}
         onOpenChange={(open) => {
@@ -308,6 +391,17 @@ export function ProfileView() {
         onSaved={banksQuery.refresh}
       />
 
+      <BrokerFormDialog
+        open={isBrokerOpen}
+        onOpenChange={(open) => {
+          setIsBrokerOpen(open)
+          if (!open) setEditingBroker(null)
+        }}
+        uid={uid}
+        broker={editingBroker}
+        onSaved={brokersQuery.refresh}
+      />
+
       <DeleteDirectoryDialog
         target={deleteTarget}
         uid={uid}
@@ -316,6 +410,7 @@ export function ProfileView() {
         }}
         onDeleted={(kind) => {
           if (kind === "bank") banksQuery.refresh()
+          else if (kind === "broker") brokersQuery.refresh()
           else membersQuery.refresh()
         }}
       />

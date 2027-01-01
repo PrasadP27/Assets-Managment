@@ -2,7 +2,7 @@ import { IncomeDetailView } from "@/features/other-incomes/components/income-det
 
 export const instant = false
 
-/** Dedicated history route for a single other-income asset. */
+/** Dedicated details route for a single other-income asset. */
 export default async function Page({
   params,
 }: {
